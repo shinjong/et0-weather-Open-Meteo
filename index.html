@@ -1,0 +1,2149 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ET₀ 氣象預測系統（單檔版）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f6f1;--panel:#ffffff;--ink:#17231b;--muted:#5d6b61;--line:#dde5da;
+  --green:#1f6b45;--green-2:#e3efe6;--sky:#1d6fa5;--sky-2:#e2eef7;--sun:#d98a12;--sun-2:#fbf0dc;
+  --rain:#3b6fd6;--red:#c2412d;--side:#14301f;--side-ink:#e6efe8;--side-mute:#9fb6a6;
+  --r:14px;--shadow:0 1px 2px rgba(20,48,31,.06),0 4px 16px rgba(20,48,31,.05);
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans TC",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+a{color:var(--sky)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* layout */
+.app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);color:var(--side-ink);padding:18px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;overflow:auto}
+main{padding:18px 22px 40px;display:flex;flex-direction:column;gap:16px}
+.brand{display:flex;gap:10px;align-items:center}
+.logo{width:40px;height:40px;border-radius:11px;background:#3d9a62;display:grid;place-items:center;font-weight:700;color:#fff}
+.brand b{display:block;font-size:16px}.brand small{color:var(--side-mute);font-size:12px}
+.sec-t{font-size:12px;color:var(--side-mute);margin:0 0 6px}
+.loc input,.loc button{width:100%}
+.loc input{background:#1d3f2a;border:1px solid #2d5a3e;border-radius:9px;padding:8px 10px;color:var(--side-ink);font-size:14px}
+.loc input::placeholder{color:#89a593}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.sbtn{background:#24503a;border:1px solid #2f6a4a;color:var(--side-ink);border-radius:9px;padding:7px 8px;cursor:pointer;font-size:13px}
+.sbtn:hover{background:#2d6147}.sbtn.on{background:#3d9a62;border-color:#3d9a62}
+.place{margin-top:8px;padding:9px 10px;background:#1b3a27;border-radius:9px;font-size:13px}
+.place b{display:block;font-size:14px}.place .mono{color:var(--side-mute);font-size:12px}
+.results{margin-top:6px;display:flex;flex-direction:column;gap:4px}
+.results button{text-align:left;background:#1d3f2a;border:0;border-radius:8px;padding:6px 8px;color:var(--side-ink);cursor:pointer;font-size:13px}
+nav{display:flex;flex-direction:column;gap:2px}
+nav button{display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;border-radius:9px;padding:9px 10px;color:var(--side-ink);cursor:pointer;font-size:14px}
+nav button:hover{background:#1d3f2a}nav button.on{background:#e3efe6;color:var(--side);font-weight:700}
+nav svg{width:18px;height:18px;flex:none}
+.foot{margin-top:auto;color:var(--side-mute);font-size:12px;line-height:1.7}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top h1{font-size:22px;margin:0;flex:1}
+.top .stamp{color:var(--muted);font-size:12px;width:100%;order:3}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 13px;cursor:pointer;font-size:14px;min-height:38px;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--green)}.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn svg{width:16px;height:16px}
+
+/* cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h2 small{color:var(--muted);font-weight:400;font-size:12px;margin-left:auto}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hero{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){
+  .app{grid-template-columns:1fr}
+  aside{position:static;height:auto}
+  nav{flex-direction:row;flex-wrap:wrap}nav button{padding:7px 9px;font-size:13px}
+  .hero,.g2{grid-template-columns:1fr}main{padding:14px 12px 30px}
+}
+.now{background:linear-gradient(135deg,var(--sky-2),#f6fafc);border-color:#cfe1ee}
+.now .big{font-size:56px;font-weight:700;line-height:1;letter-spacing:-1px}
+.now .flex{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.now .cond{display:flex;align-items:center;gap:8px;font-size:17px;margin-top:6px}
+.now img{width:44px;height:44px}
+.hilo{text-align:right}.hilo .v{font-size:28px;font-weight:700}.hi{color:var(--red)}.lo{color:var(--sky)}
+.sub{color:var(--muted);font-size:13px}
+.etcard{background:linear-gradient(135deg,var(--sun-2),#fffaf1);border-color:#f0dcb6}
+.etv{font-size:52px;font-weight:700;color:#9a5d00;line-height:1}
+.etv small{font-size:16px;font-weight:500;color:var(--muted);margin-left:6px}
+.scale{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#8fc7a1,#e8d36a,#eb9b45,#d4553d);margin:14px 0 4px}
+.scale i{position:absolute;top:-4px;width:4px;height:20px;background:var(--ink);border-radius:2px;transform:translateX(-2px)}
+.scale-l{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.b-low{background:#dcefe2;color:#1f6b45}.b-mid{background:#fbefc9;color:#8a5a00}.b-high{background:#fde0c8;color:#9b4a0b}.b-vhigh{background:#f8d2cb;color:#9f2a19}
+.tile .k{color:var(--muted);font-size:13px}.tile .v{font-size:24px;font-weight:700;margin-top:2px}
+.tile .v small{font-size:13px;font-weight:500;color:var(--muted);margin-left:3px}
+
+/* forecast strip */
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px}
+.day{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;background:#fbfcfa;cursor:pointer}
+.day:hover,.day.on{border-color:var(--green);background:var(--green-2)}
+.day .d{font-weight:700;font-size:13px}.day img{width:36px;height:36px}
+.day .t{font-size:14px}.day .e{margin-top:4px;font-size:12px;color:#8a5a00;font-weight:700}
+.day .p{font-size:11px;color:var(--rain)}
+
+/* tables */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:#f4f7f3;color:var(--muted);font-weight:500;position:sticky;top:0}
+td:first-child,th:first-child{text-align:left}
+tr.sel td{background:#fff8e6}
+.tbl-wrap{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+
+.chart{position:relative;height:280px}
+.chart.tall{height:340px}
+.view{display:none;flex-direction:column;gap:16px}.view.on{display:flex}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px}
+.tabs button.on{background:var(--green);color:#fff;border-color:var(--green)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+label.f input,label.f select{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:15px;color:var(--ink)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.kv div{background:#f6f8f5;border-radius:9px;padding:8px 10px}
+.kv span{display:block;font-size:12px;color:var(--muted)}.kv b{font-size:16px}
+.eq{background:#f6f8f5;border-radius:10px;padding:12px 14px;overflow-x:auto;font-size:14px}
+.note{font-size:13px;color:var(--muted)}
+.prose p,.prose li{max-width:78ch}
+.prose h3{font-size:15px;margin:16px 0 6px}
+iframe.map{width:100%;height:520px;border:0;border-radius:12px;background:#dfe8ef}
+
+.toast{position:fixed;right:18px;bottom:18px;background:var(--ink);color:#fff;padding:11px 16px;border-radius:10px;font-size:14px;max-width:360px;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1;transform:none}.toast.err{background:var(--red)}
+.loading{position:fixed;inset:0;background:rgba(243,246,241,.7);display:none;place-items:center;z-index:8}
+.loading.on{display:grid}
+.spin{width:42px;height:42px;border:4px solid #cfe0d4;border-top-color:var(--green);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.loading p{margin:10px 0 0;color:var(--muted);text-align:center}
+.wbal{display:flex;flex-direction:column;gap:6px}
+.wbal .r{display:grid;grid-template-columns:90px minmax(0,1fr) 70px;align-items:center;gap:8px;font-size:13px}
+.wbal .bar{height:12px;border-radius:6px;background:#eef2ec;position:relative;overflow:hidden}
+.wbal .bar i{position:absolute;top:0;bottom:0;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand"><div class="logo">ET₀</div><div><b>ET₀ 氣象系統</b><small>FAO-56 蒸散量 · Open-Meteo／Google</small></div></div>
+
+  <div class="loc">
+    <p class="sec-t">位置</p>
+    <input id="q" placeholder="搜尋地點，例：雲林縣斗六市" autocomplete="off">
+    <div class="results" id="results"></div>
+    <div class="row2">
+      <button class="sbtn" id="gpsBtn" type="button">📍 GPS 定位</button>
+      <button class="sbtn" id="xyBtn" type="button">座標輸入</button>
+    </div>
+    <div id="xyBox" hidden>
+      <div class="row2">
+        <input id="inLat" inputmode="decimal" placeholder="緯度">
+        <input id="inLon" inputmode="decimal" placeholder="經度">
+      </div>
+      <div class="row2">
+        <input id="inElev" inputmode="decimal" placeholder="海拔 m（空白=自動）">
+        <button class="sbtn on" id="xyGo" type="button">套用</button>
+      </div>
+    </div>
+    <div class="place" id="placeBox"><b id="placeName">—</b><span class="mono" id="placeXY"></span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><p class="sec-t" style="margin:0">常用地點</p><button class="sbtn" id="saveLocBtn" type="button" style="width:auto;padding:4px 10px;font-size:12px">＋ 加入</button></div>
+    <div class="results" id="savedList"></div>
+  </div>
+
+  <div>
+    <p class="sec-t">功能模組</p>
+    <nav id="nav"></nav>
+  </div>
+
+  <div class="foot">FAO Penman-Monteith ET₀<br>Open-Meteo／Google Weather API<br><span id="footHz">7 天 · 逐時</span></div>
+</aside>
+
+<main>
+  <div class="top">
+    <h1 id="viewTitle">儀表板</h1>
+    <button class="btn" id="refreshBtn" type="button" title="重新抓取預報"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>更新</button>
+    <button class="btn" id="xlsxBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg>Excel</button>
+    <button class="btn" id="csvBtn" type="button">CSV</button>
+    <button class="btn pri" id="syncBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>同步至試算表</button>
+    <div class="stamp" id="stamp"></div>
+  </div>
+
+  <!-- 儀表板 -->
+  <section class="view on" id="v-dash">
+    <div class="grid hero">
+      <div class="card now">
+        <div class="flex">
+          <div>
+            <div class="sub">目前天氣</div>
+            <div class="big mono" id="nowT">—</div>
+            <div class="cond"><img id="nowIcon" alt="" hidden><span id="nowCond"></span></div>
+            <div class="sub" id="nowFeels"></div>
+          </div>
+          <div class="hilo">
+            <div class="sub">今日最高 / 最低</div>
+            <div class="v mono"><span class="hi" id="nowHi">—</span> / <span class="lo" id="nowLo">—</span></div>
+            <div class="sub" id="nowMeta"></div>
+          </div>
+        </div>
+        <div class="sub mono" id="nowLoc" style="margin-top:10px"></div>
+      </div>
+      <div class="card etcard">
+        <div class="sub">今日 ET₀ 參考蒸散量 · FAO-56 Penman-Monteith</div>
+        <div style="display:flex;align-items:end;gap:12px;margin-top:6px">
+          <div class="etv mono" id="etToday">—<small>mm/天</small></div>
+          <span class="badge" id="etBadge"></span>
+        </div>
+        <div class="scale"><i id="etMark" style="left:0"></i></div>
+        <div class="scale-l"><span>0</span><span>2 低</span><span>4 中</span><span>6 高</span><span>8 mm/d</span></div>
+        <div class="sub" id="etNote" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="grid g4" id="tiles"></div>
+    <div class="card"><h2>未來預報 <small id="stripNote">點選日期看該日 ET₀ 計算</small></h2><div class="strip" id="strip"></div></div>
+    <div class="grid g2">
+      <div class="card"><h2>溫度與相對濕度 <small>未來 24 小時</small></h2><div class="chart"><canvas id="c24"></canvas></div></div>
+      <div class="card"><h2>ET₀ 與太陽輻射 <small>逐日</small></h2><div class="chart"><canvas id="cEt"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- 預報 -->
+  <section class="view" id="v-fc">
+    <div class="card"><h2>逐日預報與 ET₀</h2><div class="scroll"><table id="tDaily"></table></div></div>
+    <div class="card"><h2>逐時預報 <small id="hrNote"></small></h2>
+      <div class="tabs" id="hrTabs" style="margin-bottom:10px"></div>
+      <div class="tbl-wrap"><table id="tHourly"></table></div>
+    </div>
+  </section>
+
+  <!-- 統計圖表 -->
+  <section class="view" id="v-stats">
+    <div class="grid g4" id="statTiles"></div>
+    <div class="card"><h2>逐時 ET₀ 與氣溫 <small>FAO-56 逐時公式 (Eq. 53)</small></h2><div class="chart tall"><canvas id="cHrEt"></canvas></div></div>
+    <div class="grid g2">
+      <div class="card"><h2>降水量與降雨機率 <small>逐日</small></h2><div class="chart"><canvas id="cRain"></canvas></div></div>
+      <div class="card"><h2>風速與雲量 <small>逐時</small></h2><div class="chart"><canvas id="cWind"></canvas></div></div>
+    </div>
+    <div class="card"><h2>水分收支 <small>降水 − ET₀，逐日 (mm)</small></h2><div class="wbal" id="wbal"></div></div>
+  </section>
+
+  <!-- 氣象雲圖 -->
+  <section class="view" id="v-map">
+    <div class="card">
+      <h2>氣象雲圖 <small>Windy 互動圖層，以目前位置置中</small></h2>
+      <div class="tabs" id="mapTabs" style="margin-bottom:10px"></div>
+      <iframe class="map" id="mapFrame" title="氣象雲圖" loading="lazy"></iframe>
+      <p class="note">若圖層無法顯示，可直接開啟：
+        <a href="https://www.cwa.gov.tw/V8/C/W/OBS_Sat.html" target="_blank" rel="noopener">中央氣象署衛星雲圖</a> ·
+        <a href="https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html" target="_blank" rel="noopener">雷達回波</a> ·
+        <a id="windyLink" href="https://www.windy.com" target="_blank" rel="noopener">Windy.com</a></p>
+    </div>
+  </section>
+
+  <!-- ET0 進階分析 -->
+  <section class="view" id="v-adv">
+    <div class="card">
+      <h2>逐日計算明細 <small>選擇日期</small></h2>
+      <div class="tabs" id="advTabs" style="margin-bottom:12px"></div>
+      <div class="kv" id="advKv"></div>
+      <p class="note" id="advNote"></p>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h2>輻射項 vs 空氣動力項 <small>mm/天</small></h2><div class="chart"><canvas id="cTerms"></canvas></div></div>
+      <div class="card"><h2>日 PM 公式 vs 逐時加總 <small>mm/天</small></h2><div class="chart"><canvas id="cCmp"></canvas></div></div>
+    </div>
+    <div class="card">
+      <h2>作物需水量 ETc 與灌溉估算 <small>ETc = Kc × ET₀</small></h2>
+      <div class="form">
+        <label class="f">作物 (FAO-56 表12 生長中期 Kc)
+          <select id="kcPreset"></select></label>
+        <label class="f">Kc<input id="kc" type="number" step="0.01" min="0" max="2" value="1.20"></label>
+        <label class="f">面積<input id="area" type="number" step="0.1" min="0" value="1"></label>
+        <label class="f">單位<select id="areaUnit"><option value="969.92">分地 (969.92 m²)</option><option value="9699.17">甲</option><option value="10000">公頃</option><option value="1">m²</option></select></label>
+        <label class="f">有效降雨比例<input id="peff" type="number" step="0.05" min="0" max="1" value="0.8"></label>
+        <label class="f">灌溉效率<input id="eff" type="number" step="0.05" min="0.1" max="1" value="0.75"></label>
+      </div>
+      <div class="scroll" style="margin-top:14px"><table id="tEtc"></table></div>
+      <p class="note">淨灌溉量 = max(0, ETc − 有效降雨)；毛灌溉量 = 淨灌溉量 ÷ 灌溉效率。1 mm 於 1 m² 為 1 公升。Kc 為 FAO-56 參考值，實際應依生育期與當地試驗調整。</p>
+    </div>
+  </section>
+
+  <!-- 說明 -->
+  <section class="view" id="v-help">
+    <div class="card prose">
+      <h2>ET₀ 計算方法</h2>
+      <p>本系統以 FAO-56（Allen et al., 1998）Penman-Monteith 公式計算草地參考蒸散量 ET₀：</p>
+      <div class="eq mono">ET₀ = [0.408 Δ (Rn − G) + γ · 900/(T+273) · u₂ · (es − ea)] ÷ [Δ + γ (1 + 0.34 u₂)]</div>
+      <h3>資料對應（Google Weather API → FAO-56）</h3>
+      <ul>
+        <li><b>Tmax / Tmin</b>：forecast.days 的 maxTemperature / minTemperature。</li>
+        <li><b>ea 實際水氣壓</b>：由當日逐時 RH 的最大、最小值（Eq. 17）；若當日逐時資料不足 20 小時，改用日間／夜間 RH 摘要。</li>
+        <li><b>u₂</b>：API 風速視為 10 m 高，以對數風速剖面換算為 2 m（Eq. 47，係數 0.748），取日平均。</li>
+        <li><b>Rs 太陽輻射</b>：使用 Open-Meteo 時，直接採用其逐時短波輻射預報（W/m² × 0.0036 換算為 MJ/m²/h），日 ET₀ 用日累計輻射；並另列 Open-Meteo 自己計算的 ET₀ 供比對。使用 Google 時：Google Weather API 不提供輻射量。預設以日間平均雲量估算日照比 n/N ≈ 1 − 雲量，再用 Angström 公式 Rs = (0.25 + 0.50 n/N) Ra（Eq. 35）；亦可於設定改為 Hargreaves 溫差法 Rs = kRs √(Tmax−Tmin) Ra（Eq. 50）。</li>
+        <li><b>大氣壓 P</b>：由所在地海拔計算（Eq. 7）；海拔由 Open-Meteo 地形高程取得，或手動輸入。不使用 API 的海平面氣壓。地名搜尋與反查使用 OpenStreetMap。</li>
+        <li><b>Rnl 淨長波輻射</b>：Eq. 39，Rso = (0.75 + 2×10⁻⁵ z) Ra。G = 0（日尺度）。</li>
+      </ul>
+      <h3>逐時 ET₀</h3>
+      <p>逐時值採 FAO-56 Eq. 53（分子係數 37），Ra 依太陽時角計算（Eq. 28），白天 G = 0.1 Rn、夜間 G = 0.5 Rn。「逐時加總」僅於該日 24 小時資料齊全時顯示，可作為日公式的交叉檢查。</p>
+      <h3>限制</h3>
+      <ul>
+        <li>以雲量推估輻射是近似方法，晴天與陰天的誤差方向不同；研究用途建議以鄰近測站實測 Rs 校正 kRs 或 a/b 係數。</li>
+        <li>ET₀ 為參考值，作物實際蒸散需乘作物係數 Kc（見「ET₀ 進階分析」）。</li>
+        <li>今日的預報從目前整點開始，因此今日採日/夜摘要計算。</li>
+      </ul>
+      <h3>ET₀ 等級</h3>
+      <p><span class="badge b-low">低 &lt; 2</span> <span class="badge b-mid">中 2–4</span> <span class="badge b-high">高 4–6</span> <span class="badge b-vhigh">極高 ≥ 6</span> mm/天</p>
+    </div>
+  </section>
+
+  <!-- 同步歷史 -->
+  <section class="view" id="v-hist">
+    <div class="card">
+      <h2>同步紀錄 <small><a id="sheetLink" href="#" target="_blank" rel="noopener" hidden>開啟 Google 試算表 ↗</a></small></h2>
+      <div class="tbl-wrap"><table id="tHist"></table></div>
+      <p class="note">紀錄存於這台電腦的瀏覽器。每次同步會在試算表「逐日ET0」「逐時預報」分頁新增資料（保留每次預報版本），並記錄於「同步紀錄」。<a id="xlsxLink" href="#" target="_blank" rel="noopener" hidden>下載整份試算表 .xlsx ↗</a></p>
+    </div>
+  </section>
+
+  <!-- 排程 -->
+  <section class="view" id="v-sched">
+    <div class="card">
+      <h2>常用地點 <small>可存多組 GPS 位置；勾選「排程」的地點會定時同步</small></h2>
+      <div class="scroll"><table id="tLocs"></table></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn" id="addLocBtn" type="button">＋ 加入目前位置</button>
+        <button class="btn" id="addGpsBtn" type="button">📍 用 GPS 新增</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>定時同步至試算表 <small id="schedTz"></small></h2>
+      <div class="form">
+        <label class="f">排程<select id="sEnabled"><option value="false">停用</option><option value="true">啟用</option></select></label>
+        <label class="f">頻率<select id="sFreq"><option value="daily">每天一次</option><option value="twice">每天兩次（相隔 12 小時）</option><option value="every6h">每 6 小時</option></select></label>
+        <label class="f">執行時間<select id="sHour"></select></label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+        <button class="btn pri" id="pushSchedBtn" type="button">上傳排程設定到試算表</button>
+        <button class="btn" id="syncAllBtn" type="button">立即同步全部地點</button>
+        <button class="btn" id="statusBtn" type="button">查詢試算表狀態</button>
+      </div>
+      <p class="note" id="schedStatus"></p>
+      <p class="note">排程由試算表裡的 Apps Script 執行，網頁和電腦關機時也會照常同步。按「上傳排程設定」時，地點清單與 Weather API 金鑰會存到你自己的試算表程式（指令碼屬性）中。修改地點或時間後，請再按一次上傳。</p>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section class="view" id="v-set">
+    <div class="card">
+      <h2>系統設定 <small id="ownerNote"></small></h2>
+      <div class="form">
+        <label class="f">氣象資料來源<select id="source"><option value="openmeteo">Open-Meteo（免金鑰，含太陽輻射，建議）</option><option value="google">Google Weather API（需金鑰）</option></select></label><label class="f">Google Weather API 金鑰（選填） <span id="keyState"></span><input id="apiKey" type="password" placeholder="AIza…（留空表示不變更）" autocomplete="off"></label>
+        <label class="f">輻射估算法<select id="radMethod"><option value="cloud">雲量 → 日照比 (Angström)</option><option value="hargreaves">Hargreaves 溫差法</option></select></label>
+        <label class="f">kRs（Hargreaves；內陸 0.16、沿海 0.19）<input id="krs" type="number" step="0.01" min="0.1" max="0.25"></label>
+        <label class="f">預報天數 (1–10)<input id="horizon" type="number" min="1" max="10" step="1"></label><label class="f">逐時預報抓取時數（越多越耗配額）<select id="hourlyHours"><option value="24">24 小時</option><option value="48">48 小時（建議）</option><option value="72">72 小時</option><option value="120">5 天</option><option value="240">10 天</option></select></label><label class="f">預報快取時間（期間內不重新呼叫 API）<select id="cacheMin"><option value="30">30 分鐘</option><option value="60">1 小時（建議）</option><option value="120">2 小時</option><option value="180">3 小時</option><option value="360">6 小時</option></select></label>
+        <label class="f" hidden>同步時存逐時資料<select id="saveHourly"><option value="true">是</option><option value="false">否（只存逐日）</option></select></label>
+        <label class="f">試算表 Webhook 網址（選填）<input id="hookUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label><label class="f">Webhook 密碼<input id="hookToken" type="password" placeholder="與接收程式中的 TOKEN 相同" autocomplete="off"></label><label class="f">試算表網址（選填，供開啟連結）<input id="sheetUrl" placeholder="https://docs.google.com/spreadsheets/d/…"></label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+        <button class="btn pri" id="saveSetBtn" type="button">儲存設定</button>
+        <button class="btn" id="testKeyBtn" type="button">測試金鑰</button>
+      </div>
+      <p class="note" id="setStatus"></p>
+      <p class="note">金鑰與設定只存在這台電腦的瀏覽器中（localStorage），不會上傳。Open-Meteo 每次更新只呼叫 1 次（免金鑰，免費額度每日 10,000 次，資料授權 CC BY 4.0）；Google 每次更新呼叫 3 次（逐日、逐時、過去 24 小時）。每個地點在「預報快取時間」內重新開啟或切換都不會再呼叫，按「更新」也至少間隔 10 分鐘。第 3 天以後的逐日 ET₀ 改用日／夜摘要計算。</p></div><div class="card prose"><h2>寫入 Google 試算表（選用）</h2><ol><li>新增一份 Google 試算表 →「擴充功能 → Apps Script」。</li><li>刪除預設內容，貼上下方程式碼，把 <code>TOKEN</code> 改成你自訂的密碼，存檔。</li><li>「部署 → 新增部署作業 → 網頁應用程式」，執行身分選「我」，<b>誰可以存取選「任何人」</b>，按部署並授權。</li><li>把產生的 <code>…/exec</code> 網址貼到上方「試算表 Webhook 網址」，密碼填入「Webhook 密碼」，儲存設定。</li><li>要定時同步：到「排程管理」加入常用地點、設定時間，按「上傳排程設定到試算表」。</li><li>之後若更新這段程式碼：「部署 → 管理部署作業 → 編輯（鉛筆）→ 版本：新版本 → 部署」，網址不變。</li></ol><div style="display:flex;gap:8px;margin:8px 0"><button class="btn" id="copyHook" type="button">複製程式碼</button><button class="btn" id="dlHook" type="button">下載程式碼檔</button></div><textarea id="hookCode" readonly spellcheck="false" style="width:100%;height:260px;font:13px/1.5 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:#f6f8f5">/**
+ * ET₀ 試算表程式（接收網頁同步 + 定時排程）
+ * 貼到 Google 試算表的「擴充功能 → Apps Script」，部署為網頁應用程式
+ * （執行身分：我；誰可以存取：任何人），再把 …/exec 網址貼回 ET₀ 網頁的設定頁。
+ *
+ * 工作表1 逐日ET0：每個地點每天一列，新預報覆蓋同一天，舊日期保留 → 每日 ET₀ 與氣象紀錄
+ * 工作表2 逐時預報：每個地點每小時一列，同一小時以最新資料覆蓋（含過去 24 小時歷史值）
+ * 工作表3 10日預測：固定欄位，每個地點 10 列，每次同步整批更新
+ * 工作表4 當日逐時：固定欄位，每個地點 0–23 時 24 列，隔日自動換成新的一天
+ * 同步紀錄：每次同步的時間、方式、筆數與結果
+ *
+ * 氣象資料：預設 Open-Meteo（免金鑰，CC BY 4.0，https://open-meteo.com）；可改用 Google Weather API（需金鑰）。
+ */
+var TOKEN = '請改成自訂密碼';
+
+var SHEETS = {
+  daily: { name: '逐日ET0', pos: 1, keys: [2, 3, 5], sort: [2, 6], text: [6],
+    headers: ['更新時間', '地點', '緯度', '經度', '海拔(m)', '日期', '星期', '白天天氣', '夜間天氣', '最高溫(°C)', '最低溫(°C)', '平均溫(°C)',
+      'RHmax(%)', 'RHmin(%)', '風速u2(m/s)', '雲量(%)', '降水量(mm)', '降雨機率(%)', 'UV', 'Ra(MJ/m²/d)', 'Rs(MJ/m²/d)', 'Rn(MJ/m²/d)',
+      'es(kPa)', 'ea(kPa)', 'VPD(kPa)', 'ET₀ 日PM(mm/d)', 'ET₀ 逐時加總(mm/d)', 'ET₀ 等級', '輻射估算法', '資料來源'] },
+  hourly: { name: '逐時預報', pos: 2, keys: [2, 3, 4, 5], sort: [2, 5, 6], text: [5, 7],
+    headers: ['更新時間', '地點', '緯度', '經度', '日期', '時', '時間(當地)', '資料類型', '天氣', '氣溫(°C)', '體感(°C)', '露點(°C)', 'RH(%)',
+      '風速10m(m/s)', '風速u2(m/s)', '陣風(m/s)', '風向(°)', '風向', '海平面氣壓(hPa)', '雲量(%)', 'UV', '降雨機率(%)', '降水量(mm)',
+      '雷雨機率(%)', 'Ra(MJ/m²/h)', 'Rs(MJ/m²/h)', 'ET₀(mm/h)'] },
+  ten: { name: '10日預測', pos: 3, keys: [2, 3], sort: [2, 5], text: [6, 22, 23],
+    headers: ['更新時間', '地點', '緯度', '經度', '第幾天', '日期', '星期', '白天天氣', '夜間天氣', '最高溫(°C)', '最低溫(°C)', 'RHmax(%)',
+      'RHmin(%)', '風速u2(m/s)', '雲量(%)', '降水量(mm)', '降雨機率(%)', 'UV', 'Rs(MJ/m²/d)', 'ET₀(mm/d)', 'ET₀ 等級', '日出', '日落'] },
+  today: { name: '當日逐時', pos: 4, keys: [2, 3], sort: [2, 6], text: [5],
+    headers: ['更新時間', '地點', '緯度', '經度', '日期', '時', '資料類型', '天氣', '氣溫(°C)', 'RH(%)', '露點(°C)', '風速u2(m/s)', '雲量(%)',
+      '降水量(mm)', 'Rs(MJ/m²/h)', 'ET₀(mm/h)', '當日累計ET₀(mm)'] },
+  log: { name: '同步紀錄', pos: 5, keys: null, text: [],
+    headers: ['同步時間', '觸發方式', '地點', '緯度', '經度', '逐日', '逐時', '10日', '當日', '狀態', '訊息'] }
+};
+var WEATHER_BASE = 'https://weather.googleapis.com/v1/';
+
+// ───────── 網頁呼叫入口 ─────────
+function doPost(e) {
+  if (!e || !e.postData) return out({ ok: false, error: '請勿在編輯器直接執行 doPost；請部署後由網頁呼叫，或執行「立即同步全部地點」' });
+  var d;
+  try { d = JSON.parse(e.postData.contents); } catch (err) { return out({ ok: false, error: '資料格式錯誤' }); }
+  if (d.token !== TOKEN) return out({ ok: false, error: '密碼不符（Webhook 密碼要與程式中的 TOKEN 相同）' });
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(60000)) return out({ ok: false, error: '試算表忙碌中，請稍後再試' });
+  try {
+    if (d.action === 'config') return out(saveConfig_(d));
+    if (d.action === 'status') return out(status_());
+    if (d.action === 'syncAll') return out(syncAll_('手動（全部地點）'));
+    if (d.action === 'sync' &amp;&amp; d.ds) return out(writeDataset_(d.ds, d.trigger || '手動'));
+    return out({ ok: false, error: '未知的動作' });
+  } catch (err) {
+    log_(['', '手動', '', '', '', 0, 0, 0, 0, '失敗', String(err &amp;&amp; err.message || err)]);
+    return out({ ok: false, error: String(err &amp;&amp; err.message || err) });
+  } finally { lock.releaseLock(); }
+}
+
+function doGet() { return out(Object.assign({ hello: 'ET₀ 試算表程式運作中' }, { ok: true })); }
+
+function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('ET₀ 系統')
+    .addItem('立即同步全部地點', 'syncAllMenu')
+    .addItem('查看排程狀態', 'showStatus')
+    .addToUi();
+}
+function syncAllMenu() { var r = syncAll_('選單'); SpreadsheetApp.getUi().alert('完成：' + r.done + ' 處成功，' + r.failed + ' 處失敗'); }
+function showStatus() {
+  var s = status_();
+  SpreadsheetApp.getUi().alert('資料來源：' + (s.source === 'google' ? 'Google Weather API' : 'Open-Meteo（免金鑰）') + '\n排程：' + (s.schedule.enabled ? scheduleText_(s.schedule) : '未啟用') + '\n地點：' + s.locations.length + ' 處\n金鑰：' + (s.hasKey ? '已設定' : '未設定') + '\n觸發器：' + s.triggers + ' 個');
+}
+
+// ───────── 設定與排程 ─────────
+function cfg_() {
+  var p = PropertiesService.getScriptProperties();
+  var c = JSON.parse(p.getProperty('CFG') || '{}');
+  c.source = c.source || 'openmeteo'; c.radMethod = c.radMethod || 'cloud'; c.krs = c.krs || 0.16; c.locations = c.locations || []; c.hourlyHours = c.hourlyHours || 48;
+  c.schedule = c.schedule || { enabled: false, freq: 'daily', hour: 6, tz: Session.getScriptTimeZone() };
+  return c;
+}
+
+function saveConfig_(d) {
+  var p = PropertiesService.getScriptProperties();
+  if (d.apiKey) p.setProperty('APIKEY', String(d.apiKey).trim());
+  var sc = d.schedule || {};
+  var c = {
+    source: d.source === 'google' ? 'google' : 'openmeteo',
+    radMethod: d.radMethod === 'hargreaves' ? 'hargreaves' : 'cloud',
+    krs: Number(d.krs) || 0.16,
+    hourlyHours: Math.min(240, Math.max(24, Number(d.hourlyHours) || 48)),
+    locations: (d.locations || []).slice(0, 20).map(function (l) {
+      return { name: String(l.name || '').slice(0, 60), lat: Number(l.lat), lon: Number(l.lon), elev: (l.elev === '' || l.elev === null || l.elev === undefined) ? '' : Number(l.elev), on: l.on !== false };
+    }).filter(function (l) { return isFinite(l.lat) &amp;&amp; isFinite(l.lon); }),
+    schedule: {
+      enabled: !!sc.enabled, freq: ['daily', 'twice', 'every6h'].indexOf(sc.freq) &gt;= 0 ? sc.freq : 'daily',
+      hour: Math.max(0, Math.min(23, Math.round(Number(sc.hour) || 0))), tz: sc.tz || Session.getScriptTimeZone()
+    }
+  };
+  p.setProperty('CFG', JSON.stringify(c));
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'scheduledSync') ScriptApp.deleteTrigger(t); });
+  if (c.schedule.enabled &amp;&amp; c.locations.some(function (l) { return l.on; })) {
+    var h = c.schedule.hour;
+    var hours = c.schedule.freq === 'every6h' ? [h % 6, h % 6 + 6, h % 6 + 12, h % 6 + 18] : c.schedule.freq === 'twice' ? [h, (h + 12) % 24] : [h];
+    hours.forEach(function (x) {
+      ScriptApp.newTrigger('scheduledSync').timeBased().everyDays(1).atHour(x).inTimezone(c.schedule.tz).create();
+    });
+  }
+  return status_();
+}
+
+function scheduleText_(s) {
+  var h = s.hour, p = function (n) { return (n &lt; 10 ? '0' : '') + n + ':00'; };
+  if (s.freq === 'every6h') return '每 6 小時（' + [h % 6, h % 6 + 6, h % 6 + 12, h % 6 + 18].map(p).join('、') + '）';
+  if (s.freq === 'twice') return '每天兩次（' + p(h) + '、' + p((h + 12) % 24) + '）';
+  return '每天 ' + p(h);
+}
+
+function status_() {
+  var c = cfg_(), ss = SpreadsheetApp.getActiveSpreadsheet();
+  return {
+    ok: true, url: ss.getUrl(), source: c.source, hasKey: !!PropertiesService.getScriptProperties().getProperty('APIKEY'),
+    triggers: ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'scheduledSync'; }).length,
+    schedule: c.schedule, scheduleText: c.schedule.enabled ? scheduleText_(c.schedule) : '未啟用', locations: c.locations
+  };
+}
+
+/** 時間觸發器呼叫 */
+function scheduledSync() { syncAll_('排程'); }
+
+function syncAll_(trigger) {
+  var c = cfg_(), done = 0, failed = 0, results = [];
+  c.locations.filter(function (l) { return l.on; }).forEach(function (l) {
+    try {
+      var raw = fetchRaw_(c, l.lat, l.lon);
+      var elev = l.elev !== '' ? l.elev : (typeof raw.elevation === 'number' ? Math.max(0, raw.elevation) : elevation_(l.lat, l.lon));
+      var ds = buildDataset(raw, { lat: l.lat, lon: l.lon, elev: elev === null ? 0 : elev, place: l.name || (l.lat + ', ' + l.lon), radMethod: c.radMethod, krs: c.krs });
+      var r = writeDataset_(ds, trigger);
+      results.push({ name: l.name, ok: true, daily: r.daily, hourly: r.hourly });
+      done++;
+    } catch (err) {
+      failed++;
+      results.push({ name: l.name, ok: false, error: String(err &amp;&amp; err.message || err) });
+      log_([stamp_(Session.getScriptTimeZone()), trigger, l.name, l.lat, l.lon, 0, 0, 0, 0, '失敗', String(err &amp;&amp; err.message || err)]);
+    }
+  });
+  return { ok: failed === 0, done: done, failed: failed, results: results, url: SpreadsheetApp.getActiveSpreadsheet().getUrl() };
+}
+
+// ───────── 氣象資料（伺服器端） ─────────
+/** Open-Meteo 免金鑰；失敗且有 Google 金鑰時改用 Google */
+function fetchRaw_(c, lat, lon) {
+  if (c.source === 'google') return fetchWeatherRaw_(lat, lon, 10, c.hourlyHours);
+  try { return fetchOpenMeteo_(lat, lon, 10); }
+  catch (e) {
+    if (PropertiesService.getScriptProperties().getProperty('APIKEY')) return fetchWeatherRaw_(lat, lon, 10, c.hourlyHours);
+    throw e;
+  }
+}
+function fetchOpenMeteo_(lat, lon, days) {
+  var res = UrlFetchApp.fetch(openMeteoUrl(lat, lon, days), { muteHttpExceptions: true }), code = res.getResponseCode(), j = null;
+  try { j = JSON.parse(res.getContentText()); } catch (e) { }
+  if (code === 429) throw new Error('Open-Meteo 429：免費額度已用完，請稍後再試');
+  if (code !== 200 || !j || j.error) throw new Error('Open-Meteo ' + code + '：' + (j &amp;&amp; j.reason ? j.reason : ''));
+  return openMeteoToRaw(j, Date.now());
+}
+
+// ───────── Google Weather API（伺服器端） ─────────
+function apiKey_() {
+  var k = PropertiesService.getScriptProperties().getProperty('APIKEY');
+  if (!k) throw new Error('使用 Google 資料來源但試算表程式沒有金鑰：請在網頁「排程管理」按「上傳排程設定」，或改用 Open-Meteo');
+  return k;
+}
+function wUrl_(path, lat, lon, extra) {
+  var q = ['key=' + encodeURIComponent(apiKey_()), 'location.latitude=' + lat, 'location.longitude=' + lon, 'languageCode=zh-TW', 'unitsSystem=METRIC'];
+  Object.keys(extra || {}).forEach(function (k) { q.push(k + '=' + encodeURIComponent(extra[k])); });
+  return WEATHER_BASE + path + '?' + q.join('&amp;');
+}
+function parse_(res) {
+  var code = res.getResponseCode(), text = res.getContentText(), body = null;
+  try { body = JSON.parse(text); } catch (e) { }
+  if (code === 429) throw new Error('Weather API 429：今日配額已用完（台灣時間下午 4 點重置），或到 Cloud Console 提高配額');
+  if (code !== 200) throw new Error('Weather API ' + code + '：' + (body &amp;&amp; body.error ? body.error.message : text.slice(0, 200)));
+  return body;
+}
+function wGet_(path, lat, lon, extra) { return parse_(UrlFetchApp.fetch(wUrl_(path, lat, lon, extra), { muteHttpExceptions: true })); }
+
+/** 逐時預報：先試一次取完整時數，API 不接受大分頁時改回每頁 24 小時 */
+function hoursPage_(lat, lon, hours, token) {
+  var p = PropertiesService.getScriptProperties(), small = p.getProperty('SMALL_PAGES') === '1';
+  var q = { hours: hours, pageSize: small ? 24 : hours }; if (token) q.pageToken = token;
+  try { return wGet_('forecast/hours:lookup', lat, lon, q); }
+  catch (e) {
+    if (small || String(e.message).indexOf(' 400') &lt; 0) throw e;
+    p.setProperty('SMALL_PAGES', '1'); q.pageSize = 24;
+    return wGet_('forecast/hours:lookup', lat, lon, q);
+  }
+}
+
+function fetchWeatherRaw_(lat, lon, days, hourlyHours) {
+  var hours = Math.min(240, days * 24, hourlyHours || 48);
+  var res = UrlFetchApp.fetchAll([
+    { url: wUrl_('forecast/days:lookup', lat, lon, { days: days, pageSize: days }), muteHttpExceptions: true },
+    { url: wUrl_('history/hours:lookup', lat, lon, { hours: 24, pageSize: 24 }), muteHttpExceptions: true }
+  ]);
+  // 只呼叫 3 次：逐日、逐時（一次取完）、過去 24 小時；不呼叫 currentConditions
+  var dr = parse_(res[0]), hr = hoursPage_(lat, lon, hours), hist = [];
+  try { hist = (parse_(res[1]).historyHours || []); } catch (e) { hist = []; }
+  var dl = dr.forecastDays || [], tok = dr.nextPageToken, g = 0;
+  while (tok &amp;&amp; dl.length &lt; days &amp;&amp; g++ &lt; 5) { var m = wGet_('forecast/days:lookup', lat, lon, { days: days, pageSize: days, pageToken: tok }); dl = dl.concat(m.forecastDays || []); tok = m.nextPageToken; }
+  var hl = hr.forecastHours || []; tok = hr.nextPageToken; g = 0;
+  while (tok &amp;&amp; hl.length &lt; hours &amp;&amp; g++ &lt; 12) { var n = hoursPage_(lat, lon, hours, tok); hl = hl.concat(n.forecastHours || []); tok = n.nextPageToken; }
+  return { days: dl.slice(0, days), hours: hl, history: hist, timeZone: (hr.timeZone &amp;&amp; hr.timeZone.id) || '' };
+}
+
+function elevation_(lat, lon) {
+  try { var r = Maps.newElevationSampler().sampleLocation(lat, lon); if (r &amp;&amp; r.results &amp;&amp; r.results.length) return Math.max(0, r.results[0].elevation); } catch (e) { }
+  return null;
+}
+
+// ───────── 寫入工作表 ─────────
+function stamp_(tz) { return Utilities.formatDate(new Date(), tz || Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'); }
+function v_(x) { return x === null || x === undefined ? '' : x; }
+function hhmm_(iso, tz) { return iso ? Utilities.formatDate(new Date(iso), tz, 'HH:mm') : ''; }
+
+/** 由資料集產生四張工作表的列（純函式，可單獨測試） */
+function buildRows(ds, stamp, tz) {
+  var L = ds.location, s = ds.settings || {};
+  var rad = s.provider === 'Open-Meteo' ? 'Open-Meteo 短波輻射' : s.radMethod === 'hargreaves' ? 'Hargreaves 溫差法 (kRs=' + s.krs + ')' : '雲量→日照比 (Angström)';
+  var daily = ds.daily.map(function (d) {
+    var c = d.calc || {};
+    return [stamp, L.place, L.lat, L.lon, L.elev, d.date, '週' + d.dow, d.cond, d.nightCond || '', v_(d.tmax), v_(d.tmin), v_(c.tmean),
+      v_(d.rhmax), v_(d.rhmin), v_(d.u2), v_(d.cloud), v_(d.precip), v_(d.pop), v_(d.uv), v_(c.Ra), v_(c.Rs), v_(c.Rn),
+      v_(c.es), v_(c.ea), v_(c.vpd), v_(d.et0), v_(d.et0Hourly), d.level ? d.level.label : '', rad, d.source];
+  });
+  var hourly = ds.hourly.map(function (h) {
+    return [stamp, L.place, L.lat, L.lon, h.date, h.hour, h.label, h.kind || '預報', h.cond, v_(h.t), v_(h.feels), v_(h.dew), v_(h.rh),
+      v_(h.wind10), v_(h.u2), v_(h.gust), v_(h.windDir), h.windCard || '', v_(h.pressure), v_(h.cloud), v_(h.uv), v_(h.pop), v_(h.precip),
+      v_(h.thunder), v_(h.Ra), v_(h.Rs), v_(h.et0)];
+  });
+  var ten = ds.daily.slice(0, 10).map(function (d, i) {
+    return [stamp, L.place, L.lat, L.lon, i + 1, d.date, '週' + d.dow, d.cond, d.nightCond || '', v_(d.tmax), v_(d.tmin), v_(d.rhmax), v_(d.rhmin),
+      v_(d.u2), v_(d.cloud), v_(d.precip), v_(d.pop), v_(d.uv), d.calc ? v_(d.calc.Rs) : '', v_(d.et0), d.level ? d.level.label : '',
+      hhmm_(d.sunrise, tz), hhmm_(d.sunset, tz)];
+  });
+  var day = ds.todayDate, byHour = {}, cum = 0, today = [];
+  ds.hourly.forEach(function (h) { if (h.date === day) byHour[h.hour] = h; });
+  for (var hr = 0; hr &lt; 24; hr++) {
+    var h = byHour[hr];
+    if (h &amp;&amp; h.et0 !== null &amp;&amp; h.et0 !== undefined) cum += Math.max(0, h.et0);
+    today.push(h ? [stamp, L.place, L.lat, L.lon, day, hr, h.kind || '預報', h.cond, v_(h.t), v_(h.rh), v_(h.dew), v_(h.u2), v_(h.cloud), v_(h.precip), v_(h.Rs), v_(h.et0), Math.round(cum * 1000) / 1000]
+      : [stamp, L.place, L.lat, L.lon, day, hr, '無資料', '', '', '', '', '', '', '', '', '', Math.round(cum * 1000) / 1000]);
+  }
+  return { daily: daily, hourly: hourly, ten: ten, today: today };
+}
+
+function writeDataset_(ds, trigger) {
+  var tz = (ds.location &amp;&amp; ds.location.timeZone) || Session.getScriptTimeZone();
+  var stamp = stamp_(tz), rows = buildRows(ds, stamp, tz), ss = SpreadsheetApp.getActiveSpreadsheet();
+  replaceRows_(sheet_(ss, SHEETS.daily), SHEETS.daily, rows.daily);
+  replaceRows_(sheet_(ss, SHEETS.hourly), SHEETS.hourly, rows.hourly);
+  replaceRows_(sheet_(ss, SHEETS.ten), SHEETS.ten, rows.ten);
+  replaceRows_(sheet_(ss, SHEETS.today), SHEETS.today, rows.today);
+  var L = ds.location;
+  log_([stamp, trigger, L.place, L.lat, L.lon, rows.daily.length, rows.hourly.length, rows.ten.length, rows.today.length, '成功', '']);
+  var def = ss.getSheetByName('工作表1') || ss.getSheetByName('Sheet1');
+  if (def &amp;&amp; def.getLastRow() === 0 &amp;&amp; ss.getSheets().length &gt; 1) ss.deleteSheet(def);
+  return { ok: true, daily: rows.daily.length, hourly: rows.hourly.length, ten: rows.ten.length, today: rows.today.length, url: ss.getUrl(), stamp: stamp };
+}
+
+function sheet_(ss, def) {
+  var sh = ss.getSheetByName(def.name);
+  if (!sh) {
+    sh = ss.insertSheet(def.name, Math.min(def.pos - 1, ss.getSheets().length));
+    sh.getRange(1, 1, 1, def.headers.length).setValues([def.headers]).setFontWeight('bold').setBackground('#e3efe6');
+    sh.setFrozenRows(1);
+    def.text.forEach(function (c) { sh.getRange(1, c, sh.getMaxRows(), 1).setNumberFormat('@'); });
+  }
+  return sh;
+}
+
+function keyNorm_(v) {
+  var s = String(v).trim();
+  return s !== '' &amp;&amp; isFinite(Number(s)) ? Number(s).toFixed(4) : s;
+}
+
+/** 刪除與新資料同鍵值的舊列，附加新列，再依地點與時間排序 */
+function replaceRows_(sh, def, rows) {
+  if (!rows.length) return;
+  var last = sh.getLastRow(), keys = def.keys;
+  if (last &gt; 1) {
+    var lo = Math.min.apply(null, keys), hi = Math.max.apply(null, keys);
+    var vals = sh.getRange(2, lo + 1, last - 1, hi - lo + 1).getDisplayValues();
+    var want = {};
+    rows.forEach(function (r) { want[keys.map(function (k) { return keyNorm_(r[k]); }).join('|')] = true; });
+    var del = [];
+    vals.forEach(function (r, i) { if (want[keys.map(function (k) { return keyNorm_(r[k - lo]); }).join('|')]) del.push(i + 2); });
+    for (var j = del.length - 1; j &gt;= 0;) {      // delete contiguous runs from the bottom
+      var end = del[j], start = end;
+      while (j &gt; 0 &amp;&amp; del[j - 1] === start - 1) { start = del[--j]; }
+      sh.deleteRows(start, end - start + 1); j--;
+    }
+  }
+  var from = sh.getLastRow() + 1;
+  if (sh.getMaxRows() &lt; from + rows.length - 1) sh.insertRowsAfter(sh.getMaxRows(), from + rows.length - 1 - sh.getMaxRows());
+  sh.getRange(from, 1, rows.length, rows[0].length).setValues(rows);
+  var n = sh.getLastRow() - 1;
+  if (n &gt; 1 &amp;&amp; def.sort) sh.getRange(2, 1, n, def.headers.length).sort(def.sort.map(function (c) { return { column: c, ascending: true }; }));
+}
+
+function log_(row) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = sheet_(ss, SHEETS.log);
+  sh.insertRowBefore(2);
+  sh.getRange(2, 1, 1, row.length).setValues([row]);
+  if (sh.getLastRow() &gt; 501) sh.deleteRows(502, sh.getLastRow() - 501);
+}
+
+
+// ───────── 以下為 ET₀ 計算核心（FAO-56），請勿修改 ─────────
+/**
+ * ET0.gs — FAO-56 Penman-Monteith reference evapotranspiration
+ * Allen, R.G., Pereira, L.S., Raes, D., Smith, M. (1998). FAO Irrigation and Drainage Paper 56.
+ *
+ * Pure functions, no Google services: can be unit-tested outside Apps Script.
+ * Units: °C, %, m/s (at 2 m), m, MJ m-2 (day or hour), kPa, mm.
+ */
+var ET0 = (function () {
+  var GSC = 0.0820;            // solar constant, MJ m-2 min-1
+  var SIGMA_DAY = 4.903e-9;    // Stefan-Boltzmann, MJ K-4 m-2 day-1
+  var SIGMA_HOUR = 2.043e-10;  // Stefan-Boltzmann, MJ K-4 m-2 h-1
+  var ALBEDO = 0.23;
+
+  function rad(d) { return d * Math.PI / 180; }
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+
+  /** Saturation vapour pressure e°(T), kPa (Eq. 11) */
+  function svp(T) { return 0.6108 * Math.exp(17.27 * T / (T + 237.3)); }
+  /** Slope of the saturation vapour pressure curve Δ, kPa/°C (Eq. 13) */
+  function slope(T) { return 4098 * svp(T) / Math.pow(T + 237.3, 2); }
+  /** Atmospheric pressure from elevation, kPa (Eq. 7) */
+  function pressure(z) { return 101.3 * Math.pow((293 - 0.0065 * z) / 293, 5.26); }
+  /** Psychrometric constant γ, kPa/°C (Eq. 8) */
+  function psychro(P) { return 0.000665 * P; }
+  /** Wind speed at height z (m) converted to 2 m (Eq. 47) */
+  function windTo2m(uz, z) { return z === 2 ? uz : uz * 4.87 / Math.log(67.8 * z - 5.42); }
+  /** Day of year 1..366 */
+  function dayOfYear(y, m, d) {
+    return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 86400000);
+  }
+  function solarDecl(J) { return 0.409 * Math.sin(2 * Math.PI * J / 365 - 1.39); } // Eq. 24
+  function invDist(J) { return 1 + 0.033 * Math.cos(2 * Math.PI * J / 365); }     // Eq. 23
+
+  /** Daily extraterrestrial radiation Ra (MJ m-2 d-1) and daylight hours N (Eq. 21, 25, 34) */
+  function extraterrestrialDaily(latDeg, J) {
+    var phi = rad(latDeg), dec = solarDecl(J), dr = invDist(J);
+    var ws = Math.acos(clamp(-Math.tan(phi) * Math.tan(dec), -1, 1));
+    var Ra = 24 * 60 / Math.PI * GSC * dr *
+      (ws * Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.sin(ws));
+    return { Ra: Math.max(Ra, 0), N: 24 / Math.PI * ws, ws: ws };
+  }
+
+  /**
+   * Hourly extraterrestrial radiation (Eq. 28-33) for the hour starting at utcStartMs.
+   * Solar time is computed from UTC and longitude (east positive).
+   */
+  function extraterrestrialHourly(latDeg, lonDeg, utcStartMs) {
+    var mid = new Date(utcStartMs + 30 * 60000);
+    var J = dayOfYear(mid.getUTCFullYear(), mid.getUTCMonth() + 1, mid.getUTCDate());
+    var b = 2 * Math.PI * (J - 81) / 364;
+    var Sc = 0.1645 * Math.sin(2 * b) - 0.1255 * Math.cos(b) - 0.025 * Math.sin(b); // Eq. 32
+    var tUtc = mid.getUTCHours() + mid.getUTCMinutes() / 60;
+    var solarTime = tUtc + lonDeg / 15 + Sc;
+    var w = Math.PI / 12 * (solarTime - 12);                                          // Eq. 31
+    var phi = rad(latDeg), dec = solarDecl(J), dr = invDist(J);
+    var ws = Math.acos(clamp(-Math.tan(phi) * Math.tan(dec), -1, 1));
+    // keep ω in [-π, π]
+    while (w &gt; Math.PI) w -= 2 * Math.PI;
+    while (w &lt; -Math.PI) w += 2 * Math.PI;
+    var w1 = clamp(w - Math.PI / 24, -ws, ws), w2 = clamp(w + Math.PI / 24, -ws, ws);
+    var Ra = 0;
+    if (w2 &gt; w1) {
+      Ra = 12 * 60 / Math.PI * GSC * dr *
+        ((w2 - w1) * Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * (Math.sin(w2) - Math.sin(w1)));
+    }
+    return { Ra: Math.max(Ra, 0), J: J, omega: w, ws: ws };
+  }
+
+  /** Relative sunshine n/N estimated from cloud cover (%) — common approximation n/N ≈ 1 − C. */
+  function sunshineFromCloud(cloudPct) { return clamp(1 - cloudPct / 100, 0, 1); }
+
+  /**
+   * Daily FAO-56 Penman-Monteith (Eq. 6).
+   * p = { tmax, tmin, rhmax?, rhmin?, rhmean?, tdew?, u2, lat, elev, J,
+   *       radMethod: 'cloud'|'sunshine'|'hargreaves'|'measured',
+   *       cloud?, n?, rs?, krs?, as?, bs? }
+   */
+  function daily(p) {
+    var z = p.elev || 0;
+    var tmean = (p.tmax + p.tmin) / 2;
+    var esat = (svp(p.tmax) + svp(p.tmin)) / 2;                  // Eq. 12
+    var ea, eaMethod;
+    if (isNum(p.rhmax) &amp;&amp; isNum(p.rhmin)) {                      // Eq. 17
+      ea = (svp(p.tmin) * p.rhmax / 100 + svp(p.tmax) * p.rhmin / 100) / 2; eaMethod = 'RHmax/RHmin';
+    } else if (isNum(p.tdew)) {                                  // Eq. 14
+      ea = svp(p.tdew); eaMethod = 'Tdew';
+    } else if (isNum(p.rhmean)) {                                // Eq. 19
+      ea = p.rhmean / 100 * esat; eaMethod = 'RHmean';
+    } else {                                                     // Eq. 48, Tdew ≈ Tmin
+      ea = svp(p.tmin); eaMethod = 'Tmin';
+    }
+    ea = Math.min(ea, esat);
+    var P = pressure(z), gam = psychro(P), D = slope(tmean);
+    var g = extraterrestrialDaily(p.lat, p.J);
+    var as = isNum(p.as) ? p.as : 0.25, bs = isNum(p.bs) ? p.bs : 0.50;
+    var Rso = (0.75 + 2e-5 * z) * g.Ra;                          // Eq. 37
+    var Rs, nN = null, method = p.radMethod || 'cloud';
+    if (method === 'measured' &amp;&amp; isNum(p.rs)) {
+      Rs = p.rs;
+    } else if (method === 'sunshine' &amp;&amp; isNum(p.n)) {
+      nN = clamp(p.n / g.N, 0, 1); Rs = (as + bs * nN) * g.Ra;   // Eq. 35
+    } else if (method === 'hargreaves') {
+      var krs = isNum(p.krs) ? p.krs : 0.16;                     // 0.16 interior, 0.19 coastal
+      Rs = krs * Math.sqrt(Math.max(p.tmax - p.tmin, 0)) * g.Ra; // Eq. 50
+    } else {
+      method = 'cloud';
+      nN = sunshineFromCloud(isNum(p.cloud) ? p.cloud : 50);
+      Rs = (as + bs * nN) * g.Ra;
+    }
+    Rs = Math.min(Rs, Rso);
+    var Rns = (1 - ALBEDO) * Rs;                                 // Eq. 38
+    var ratio = Rso &gt; 0 ? clamp(Rs / Rso, 0.25, 1) : 0.5;
+    var Rnl = SIGMA_DAY * (Math.pow(p.tmax + 273.16, 4) + Math.pow(p.tmin + 273.16, 4)) / 2 *
+      (0.34 - 0.14 * Math.sqrt(ea)) * (1.35 * ratio - 0.35);    // Eq. 39
+    var Rn = Rns - Rnl, G = 0;                                   // Eq. 40, 42
+    var u2 = p.u2;
+    var num = 0.408 * D * (Rn - G) + gam * 900 / (tmean + 273) * u2 * (esat - ea);
+    var den = D + gam * (1 + 0.34 * u2);
+    var et0 = Math.max(num / den, 0);
+    return {
+      et0: et0, tmean: tmean, es: esat, ea: ea, vpd: esat - ea, eaMethod: eaMethod,
+      P: P, gamma: gam, delta: D, Ra: g.Ra, N: g.N, nN: nN, Rs: Rs, Rso: Rso,
+      Rns: Rns, Rnl: Rnl, Rn: Rn, G: G, u2: u2, radMethod: method,
+      radTerm: 0.408 * D * (Rn - G) / den, aeroTerm: gam * 900 / (tmean + 273) * u2 * (esat - ea) / den
+    };
+  }
+
+  /**
+   * Hourly FAO-56 Penman-Monteith (Eq. 53).
+   * p = { t, rh, u2, lat, lon, elev, utcStartMs, cloud?, rs? }
+   */
+  function hourly(p) {
+    var z = p.elev || 0;
+    var h = extraterrestrialHourly(p.lat, p.lon, p.utcStartMs);
+    var Rso = (0.75 + 2e-5 * z) * h.Ra;
+    var s = sunshineFromCloud(isNum(p.cloud) ? p.cloud : 50);
+    var Rs = isNum(p.rs) ? p.rs : (0.25 + 0.5 * s) * h.Ra;
+    Rs = Math.min(Rs, Rso);
+    // Rs/Rso: from radiation in daylight; at night (or sun very low) from cloud-based estimate
+    var ratio = (isNum(p.rs) &amp;&amp; Rso &gt; 0.05) ? Rs / Rso : (0.25 + 0.5 * s) / (0.75 + 2e-5 * z);
+    ratio = clamp(ratio, 0.25, 1);
+    var e0 = svp(p.t), ea = e0 * clamp(p.rh, 0, 100) / 100;
+    var Rnl = SIGMA_HOUR * Math.pow(p.t + 273.16, 4) * (0.34 - 0.14 * Math.sqrt(ea)) * (1.35 * ratio - 0.35);
+    var Rn = (1 - ALBEDO) * Rs - Rnl;
+    var day = h.Ra &gt; 0;
+    var G = day ? 0.1 * Rn : 0.5 * Rn;                           // Eq. 45, 46
+    var P = pressure(z), gam = psychro(P), D = slope(p.t);
+    var num = 0.408 * D * (Rn - G) + gam * 37 / (p.t + 273) * p.u2 * (e0 - ea);
+    var den = D + gam * (1 + 0.34 * p.u2);
+    return { et0: num / den, Ra: h.Ra, Rs: Rs, Rso: Rso, Rn: Rn, G: G, ea: ea, es: e0, isDay: day };
+  }
+
+  function isNum(x) { return typeof x === 'number' &amp;&amp; isFinite(x); }
+
+  /** Simple level classification for display */
+  function level(et0) {
+    if (et0 &lt; 2) return { code: 'low', label: '低' };
+    if (et0 &lt; 4) return { code: 'mid', label: '中' };
+    if (et0 &lt; 6) return { code: 'high', label: '高' };
+    return { code: 'vhigh', label: '極高' };
+  }
+
+  return {
+    svp: svp, slope: slope, pressure: pressure, psychro: psychro, windTo2m: windTo2m,
+    dayOfYear: dayOfYear, extraterrestrialDaily: extraterrestrialDaily,
+    extraterrestrialHourly: extraterrestrialHourly, sunshineFromCloud: sunshineFromCloud,
+    daily: daily, hourly: hourly, level: level, isNum: isNum
+  };
+})();
+
+/**
+ * Process.gs — turns Google Weather API responses into hourly / daily records with ET0.
+ * Pure functions (depend only on ET0.gs) so they can be tested outside Apps Script.
+ */
+var WIND_HEIGHT_M = 10; // Google Weather API wind is treated as standard 10 m wind
+
+function gw_num(x) { return (typeof x === 'number' &amp;&amp; isFinite(x)) ? x : null; }
+function gw_deg(t) { return t &amp;&amp; gw_num(t.degrees) !== null ? t.degrees : null; }
+
+/** Convert a Google wind speed object {value, unit} to m/s */
+function gw_ms(speed) {
+  if (!speed || gw_num(speed.value) === null) return null;
+  var v = speed.value;
+  switch (speed.unit) {
+    case 'MILES_PER_HOUR': return v * 0.44704;
+    case 'METERS_PER_SECOND': return v;
+    case 'KNOTS': return v * 0.514444;
+    default: return v / 3.6; // KILOMETERS_PER_HOUR (METRIC default)
+  }
+}
+function gw_mm(qpf) {
+  if (!qpf || gw_num(qpf.quantity) === null) return null;
+  return qpf.unit === 'INCHES' ? qpf.quantity * 25.4 : qpf.quantity;
+}
+function gw_pad(n) { return (n &lt; 10 ? '0' : '') + n; }
+function gw_dateKey(d) { return d.year + '-' + gw_pad(d.month) + '-' + gw_pad(d.day); }
+function gw_condText(wc) { return wc &amp;&amp; wc.description ? wc.description.text : ''; }
+function gw_condType(wc) { return wc ? (wc.type || '') : ''; }
+function gw_icon(wc) { return wc &amp;&amp; wc.iconBaseUri ? wc.iconBaseUri : ''; }
+function gw_round(x, d) { if (x === null || x === undefined || !isFinite(x)) return null; var f = Math.pow(10, d || 0); return Math.round(x * f) / f; }
+function gw_mean(a) { a = a.filter(function (x) { return x !== null; }); return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : null; }
+function gw_max(a) { a = a.filter(function (x) { return x !== null; }); return a.length ? Math.max.apply(null, a) : null; }
+function gw_min(a) { a = a.filter(function (x) { return x !== null; }); return a.length ? Math.min.apply(null, a) : null; }
+function gw_sum(a) { a = a.filter(function (x) { return x !== null; }); return a.length ? a.reduce(function (s, x) { return s + x; }, 0) : null; }
+
+/**
+ * @param {Object} raw { current, hours: [ForecastHour], days: [ForecastDay], timeZone }
+ * @param {Object} o   { lat, lon, elev, place, radMethod, krs }
+ */
+function buildDataset(raw, o) {
+  var lat = o.lat, lon = o.lon, elev = gw_num(o.elev) !== null ? o.elev : 0;
+  var radMethod = o.radMethod || 'cloud', krs = gw_num(o.krs) !== null ? o.krs : 0.16;
+  var provider = raw.provider || 'Google Weather API';
+
+  // ---------- hourly ----------
+  // past hours (history/hours, up to 24 h) come first, then the forecast; overlapping hours keep the forecast-free history value
+  var fc = raw.hours || [], firstFc = fc.length ? Date.parse(fc[0].interval.startTime) : Infinity;
+  var past = (raw.history || []).filter(function (h) { return Date.parse(h.interval.startTime) &lt; firstFc; })
+    .sort(function (a, b) { return Date.parse(a.interval.startTime) - Date.parse(b.interval.startTime); });
+  past.forEach(function (h) { h._kind = '歷史'; });
+  fc.forEach(function (h) { h._kind = '預報'; });
+  var hourly = past.concat(fc).map(function (h) {
+    var t = gw_deg(h.temperature), rh = gw_num(h.relativeHumidity);
+    var u10 = gw_ms(h.wind &amp;&amp; h.wind.speed);
+    var u2 = u10 !== null ? ET0.windTo2m(u10, WIND_HEIGHT_M) : null;
+    var start = Date.parse(h.interval.startTime);
+    var et = null, Rs = null, Ra = null;
+    if (t !== null &amp;&amp; rh !== null &amp;&amp; u2 !== null) {
+      var r = ET0.hourly({ t: t, rh: rh, u2: u2, lat: lat, lon: lon, elev: elev, utcStartMs: start, cloud: gw_num(h.cloudCover), rs: gw_num(h._rs) === null ? undefined : h._rs });
+      et = r.et0; Rs = r.Rs; Ra = r.Ra;
+    }
+    var d = h.displayDateTime || {};
+    return {
+      time: h.interval.startTime, kind: h._kind || '預報',
+      date: gw_dateKey(d), hour: d.hours || 0,
+      label: gw_pad(d.month) + '/' + gw_pad(d.day) + ' ' + gw_pad(d.hours || 0) + ':00',
+      isDay: !!h.isDaytime,
+      cond: gw_condText(h.weatherCondition), condType: gw_condType(h.weatherCondition), icon: gw_icon(h.weatherCondition),
+      t: t, feels: gw_deg(h.feelsLikeTemperature), dew: gw_deg(h.dewPoint), rh: rh,
+      wind10: gw_round(u10, 2), u2: gw_round(u2, 2), gust: gw_round(gw_ms(h.wind &amp;&amp; h.wind.gust), 2),
+      windDir: h.wind &amp;&amp; h.wind.direction ? h.wind.direction.degrees : null,
+      windCard: h.wind &amp;&amp; h.wind.direction ? h.wind.direction.cardinal : '',
+      pressure: h.airPressure ? gw_num(h.airPressure.meanSeaLevelMillibars) : null,
+      cloud: gw_num(h.cloudCover), uv: gw_num(h.uvIndex),
+      pop: h.precipitation &amp;&amp; h.precipitation.probability ? gw_num(h.precipitation.probability.percent) : null,
+      precip: gw_mm(h.precipitation &amp;&amp; h.precipitation.qpf),
+      thunder: gw_num(h.thunderstormProbability),
+      Ra: gw_round(Ra, 3), Rs: gw_round(Rs, 3), et0: gw_round(et, 3)
+    };
+  });
+  var byDate = {};
+  hourly.forEach(function (h) { (byDate[h.date] = byDate[h.date] || []).push(h); });
+
+  // ---------- daily ----------
+  var daily = (raw.days || []).map(function (fd) {
+    var key = gw_dateKey(fd.displayDate);
+    var hs = byDate[key] || [];
+    var dt = fd.daytimeForecast || {}, nt = fd.nighttimeForecast || {};
+    var tmax = gw_deg(fd.maxTemperature), tmin = gw_deg(fd.minTemperature);
+    var full = hs.length &gt;= 20;
+    var rhmax, rhmin, u2, cloud, source;
+    if (full) {
+      var tmaxH = gw_max(hs.map(function (h) { return h.t; })), tminH = gw_min(hs.map(function (h) { return h.t; }));
+      if (tmax === null) tmax = tmaxH; if (tmin === null) tmin = tminH;
+      rhmax = gw_max(hs.map(function (h) { return h.rh; }));
+      rhmin = gw_min(hs.map(function (h) { return h.rh; }));
+      u2 = gw_mean(hs.map(function (h) { return h.u2; }));
+      var dayHours = hs.filter(function (h) { return h.isDay; });
+      cloud = gw_mean((dayHours.length ? dayHours : hs).map(function (h) { return h.cloud; }));
+      source = '逐時 (' + hs.length + ' h)';
+    } else {
+      // daytime / nighttime summaries: night RH ≈ RHmax, day RH ≈ RHmin
+      rhmax = gw_max([gw_num(nt.relativeHumidity), gw_num(dt.relativeHumidity)]);
+      rhmin = gw_min([gw_num(nt.relativeHumidity), gw_num(dt.relativeHumidity)]);
+      var ud = gw_ms(dt.wind &amp;&amp; dt.wind.speed), un = gw_ms(nt.wind &amp;&amp; nt.wind.speed);
+      var u10 = gw_mean([ud, un]);
+      u2 = u10 !== null ? ET0.windTo2m(u10, WIND_HEIGHT_M) : null;
+      cloud = gw_num(dt.cloudCover);
+      if (cloud === null) cloud = gw_num(nt.cloudCover);
+      source = '日/夜摘要';
+    }
+    var precip = gw_sum([gw_mm(dt.precipitation &amp;&amp; dt.precipitation.qpf), gw_mm(nt.precipitation &amp;&amp; nt.precipitation.qpf)]);
+    var pop = gw_max([
+      dt.precipitation &amp;&amp; dt.precipitation.probability ? gw_num(dt.precipitation.probability.percent) : null,
+      nt.precipitation &amp;&amp; nt.precipitation.probability ? gw_num(nt.precipitation.probability.percent) : null]);
+    var d = fd.displayDate;
+    var rec = {
+      date: key, dow: ['日', '一', '二', '三', '四', '五', '六'][new Date(Date.UTC(d.year, d.month - 1, d.day)).getUTCDay()],
+      cond: gw_condText(dt.weatherCondition) || gw_condText(nt.weatherCondition),
+      condType: gw_condType(dt.weatherCondition) || gw_condType(nt.weatherCondition),
+      icon: gw_icon(dt.weatherCondition),
+      nightCond: gw_condText(nt.weatherCondition),
+      tmax: tmax, tmin: tmin, rhmax: rhmax, rhmin: rhmin,
+      u2: gw_round(u2, 2), cloud: gw_round(cloud, 0), precip: gw_round(precip, 1), pop: pop,
+      uv: gw_num(dt.uvIndex), windCard: dt.wind &amp;&amp; dt.wind.direction ? dt.wind.direction.cardinal : '',
+      sunrise: fd.sunEvents ? fd.sunEvents.sunriseTime : null, sunset: fd.sunEvents ? fd.sunEvents.sunsetTime : null,
+      source: (provider === 'Open-Meteo' ? 'Open-Meteo · ' : '') + source, hoursAvailable: hs.length,
+      et0Ref: gw_round(gw_num(fd._et0ref), 2),
+      et0: null, et0Hourly: null
+    };
+    if (tmax !== null &amp;&amp; tmin !== null &amp;&amp; u2 !== null) {
+      var r = ET0.daily({
+        tmax: tmax, tmin: tmin, rhmax: rhmax, rhmin: rhmin, u2: u2, lat: lat, elev: elev,
+        J: ET0.dayOfYear(d.year, d.month, d.day), radMethod: gw_num(fd._rs) !== null ? 'measured' : radMethod, rs: gw_num(fd._rs), cloud: cloud, krs: krs
+      });
+      rec.et0 = gw_round(r.et0, 2);
+      rec.level = ET0.level(r.et0);
+      rec.calc = {
+        tmean: gw_round(r.tmean, 2), es: gw_round(r.es, 3), ea: gw_round(r.ea, 3), vpd: gw_round(r.vpd, 3),
+        delta: gw_round(r.delta, 4), gamma: gw_round(r.gamma, 4), P: gw_round(r.P, 2),
+        Ra: gw_round(r.Ra, 2), N: gw_round(r.N, 2), nN: gw_round(r.nN, 3), Rs: gw_round(r.Rs, 2), Rso: gw_round(r.Rso, 2),
+        Rns: gw_round(r.Rns, 2), Rnl: gw_round(r.Rnl, 2), Rn: gw_round(r.Rn, 2),
+        radTerm: gw_round(r.radTerm, 2), aeroTerm: gw_round(r.aeroTerm, 2), eaMethod: r.eaMethod, radMethod: r.radMethod
+      };
+    }
+    if (hs.length === 24) rec.et0Hourly = gw_round(gw_sum(hs.map(function (h) { return h.et0 === null ? null : Math.max(h.et0, 0); })), 2);
+    return rec;
+  });
+
+  // ---------- current ----------
+  // without a currentConditions call, "now" = the forecast for the current hour (saves one API call)
+  var fromFc = !raw.current &amp;&amp; fc.length &gt; 0;
+  var c = raw.current || (fromFc ? fc[0] : {}), current = null;
+  if (raw.current || fromFc) {
+    current = {
+      time: c.currentTime || (c.interval &amp;&amp; c.interval.startTime), fromForecast: fromFc, isDay: !!c.isDaytime,
+      cond: gw_condText(c.weatherCondition), condType: gw_condType(c.weatherCondition), icon: gw_icon(c.weatherCondition),
+      t: gw_deg(c.temperature), feels: gw_deg(c.feelsLikeTemperature), dew: gw_deg(c.dewPoint),
+      rh: gw_num(c.relativeHumidity), uv: gw_num(c.uvIndex), cloud: gw_num(c.cloudCover),
+      wind10: gw_round(gw_ms(c.wind &amp;&amp; c.wind.speed), 2),
+      windCard: c.wind &amp;&amp; c.wind.direction ? c.wind.direction.cardinal : '',
+      windDir: c.wind &amp;&amp; c.wind.direction ? c.wind.direction.degrees : null,
+      pressure: c.airPressure ? gw_num(c.airPressure.meanSeaLevelMillibars) : null,
+      visibility: c.visibility ? gw_num(c.visibility.distance) : null,
+      precip: gw_mm(c.precipitation &amp;&amp; c.precipitation.qpf),
+      pop: c.precipitation &amp;&amp; c.precipitation.probability ? gw_num(c.precipitation.probability.percent) : null,
+      todayMax: c.currentConditionsHistory ? gw_deg(c.currentConditionsHistory.maxTemperature) : null,
+      todayMin: c.currentConditionsHistory ? gw_deg(c.currentConditionsHistory.minTemperature) : null
+    };
+  }
+
+  var todayKey = daily.length ? daily[0].date : (hourly.length ? hourly[hourly.length - 1].date : '');
+  return {
+    todayDate: todayKey,
+    location: { lat: lat, lon: lon, elev: gw_round(elev, 0), place: o.place || '', timeZone: raw.timeZone || '' },
+    settings: { radMethod: radMethod, krs: krs, windHeight: WIND_HEIGHT_M, provider: provider },
+    fetchedAt: new Date().toISOString(),
+    current: current, hourly: hourly, daily: daily
+  };
+}
+
+
+// ───────── Open-Meteo（免金鑰）→ 與 Google 相同的內部格式 ─────────
+// https://open-meteo.com  資料授權 CC BY 4.0；一次呼叫取得過去 1 天 + 未來預報、逐時太陽輻射與海拔。
+var OM_WMO = { 0: ['晴朗', 'CLEAR'], 1: ['大致晴朗', 'MOSTLY_CLEAR'], 2: ['局部多雲', 'PARTLY_CLOUDY'], 3: ['陰天', 'CLOUDY'],
+  45: ['霧', 'FOG'], 48: ['霧凇', 'FOG'], 51: ['毛毛雨', 'LIGHT_RAIN'], 53: ['毛毛雨', 'LIGHT_RAIN'], 55: ['濃毛毛雨', 'RAIN'],
+  56: ['凍毛毛雨', 'LIGHT_FREEZING_RAIN'], 57: ['凍毛毛雨', 'FREEZING_RAIN'], 61: ['小雨', 'LIGHT_RAIN'], 63: ['雨', 'RAIN'], 65: ['大雨', 'HEAVY_RAIN'],
+  66: ['凍雨', 'LIGHT_FREEZING_RAIN'], 67: ['凍雨', 'FREEZING_RAIN'], 71: ['小雪', 'LIGHT_SNOW'], 73: ['雪', 'SNOW'], 75: ['大雪', 'HEAVY_SNOW'], 77: ['雪粒', 'SNOW'],
+  80: ['陣雨', 'RAIN_SHOWERS'], 81: ['陣雨', 'RAIN_SHOWERS'], 82: ['強陣雨', 'HEAVY_RAIN'], 85: ['陣雪', 'SNOW_SHOWERS'], 86: ['強陣雪', 'SNOW_SHOWERS'],
+  95: ['雷雨', 'THUNDERSTORM'], 96: ['雷雨伴冰雹', 'THUNDERSTORM'], 99: ['雷雨伴冰雹', 'THUNDERSTORM'] };
+var OM_HOURLY = 'temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,pressure_msl,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,shortwave_radiation,uv_index,is_day';
+var OM_DAILY = 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,uv_index_max,sunrise,sunset,shortwave_radiation_sum,et0_fao_evapotranspiration';
+var OM_CARD = ['NORTH', 'NORTH_NORTHEAST', 'NORTHEAST', 'EAST_NORTHEAST', 'EAST', 'EAST_SOUTHEAST', 'SOUTHEAST', 'SOUTH_SOUTHEAST', 'SOUTH', 'SOUTH_SOUTHWEST', 'SOUTHWEST', 'WEST_SOUTHWEST', 'WEST', 'WEST_NORTHWEST', 'NORTHWEST', 'NORTH_NORTHWEST'];
+
+function openMeteoUrl(lat, lon, days) {
+  return 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&amp;longitude=' + lon + '&amp;hourly=' + OM_HOURLY + '&amp;daily=' + OM_DAILY +
+    '&amp;timezone=auto&amp;forecast_days=' + Math.min(16, Math.max(1, days)) + '&amp;past_days=1&amp;wind_speed_unit=ms';
+}
+function om_cond(code) { var w = OM_WMO[code]; return w ? { description: { text: w[0] }, type: w[1] } : null; }
+function om_at(a, i) { return a &amp;&amp; i &gt;= 0 &amp;&amp; i &lt; a.length &amp;&amp; a[i] !== null &amp;&amp; a[i] !== undefined ? a[i] : null; }
+function om_mode(list) { var c = {}, best = null; list.forEach(function (x) { if (x === null) return; c[x] = (c[x] || 0) + 1; if (best === null || c[x] &gt; c[best] || (c[x] === c[best] &amp;&amp; x &gt; best)) best = x; }); return best === null ? null : Number(best); }
+
+/** @param {Object} j Open-Meteo JSON  @param {number} nowMs current time (ms) */
+function openMeteoToRaw(j, nowMs) {
+  var off = (j.utc_offset_seconds || 0) * 1000, H = j.hourly || {}, D = j.daily || {};
+  var utcOf = function (local) { return Date.parse(local.length === 10 ? local + 'T00:00:00Z' : local + (local.length === 16 ? ':00' : '') + 'Z') - off; };
+  var nowHour = Math.floor(nowMs / 3600000) * 3600000;
+  var all = (H.time || []).map(function (t, i) {
+    var u = utcOf(t), dir = om_at(H.wind_direction_10m, i), sw = om_at(H.shortwave_radiation, i + 1), pr = om_at(H.precipitation, i + 1);
+    return {
+      interval: { startTime: new Date(u).toISOString(), endTime: new Date(u + 3600000).toISOString() },
+      displayDateTime: { year: +t.slice(0, 4), month: +t.slice(5, 7), day: +t.slice(8, 10), hours: +t.slice(11, 13) || 0 },
+      isDaytime: om_at(H.is_day, i) === 1, _code: om_at(H.weather_code, i), weatherCondition: om_cond(om_at(H.weather_code, i)),
+      temperature: { degrees: om_at(H.temperature_2m, i) }, feelsLikeTemperature: { degrees: om_at(H.apparent_temperature, i) },
+      dewPoint: { degrees: om_at(H.dew_point_2m, i) }, relativeHumidity: om_at(H.relative_humidity_2m, i),
+      precipitation: { probability: { percent: om_at(H.precipitation_probability, i) }, qpf: { quantity: pr, unit: 'MILLIMETERS' } },
+      airPressure: { meanSeaLevelMillibars: om_at(H.pressure_msl, i) }, cloudCover: om_at(H.cloud_cover, i), uvIndex: om_at(H.uv_index, i),
+      visibility: { distance: om_at(H.visibility, i) === null ? null : H.visibility[i] / 1000 },
+      wind: { direction: { degrees: dir, cardinal: dir === null ? '' : OM_CARD[Math.round(dir / 22.5) % 16] },
+        speed: { value: om_at(H.wind_speed_10m, i), unit: 'METERS_PER_SECOND' }, gust: { value: om_at(H.wind_gusts_10m, i), unit: 'METERS_PER_SECOND' } },
+      // Open-Meteo radiation and precipitation are means / sums over the PRECEDING hour → value at t+1 belongs to [t, t+1)
+      _rs: sw === null ? null : sw * 0.0036, _u: u
+    };
+  }).filter(function (h) { return h.temperature.degrees !== null; });
+  var history = all.filter(function (h) { return h._u &lt; nowHour &amp;&amp; h._u &gt;= nowHour - 24 * 3600000; });
+  var hours = all.filter(function (h) { return h._u &gt;= nowHour; });
+  var today = new Date(nowMs + off).toISOString().slice(0, 10);
+  var mean = function (a) { a = a.filter(function (x) { return x !== null &amp;&amp; x !== undefined; }); return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : null; };
+  var part = function (hs, code) {
+    return { weatherCondition: om_cond(code), relativeHumidity: mean(hs.map(function (h) { return h.relativeHumidity; })),
+      cloudCover: mean(hs.map(function (h) { return h.cloudCover; })),
+      wind: { speed: { value: mean(hs.map(function (h) { return h.wind.speed.value; })), unit: 'METERS_PER_SECOND' } } };
+  };
+  var days = [];
+  (D.time || []).forEach(function (d, i) {
+    if (d &lt; today) return;
+    var hs = all.filter(function (h) { return h.interval &amp;&amp; (h.displayDateTime.year + '-' + gw_pad(h.displayDateTime.month) + '-' + gw_pad(h.displayDateTime.day)) === d; });
+    var dayH = hs.filter(function (h) { return h.isDaytime; }), nightH = hs.filter(function (h) { return !h.isDaytime; });
+    var dt = part(dayH.length ? dayH : hs, om_at(D.weather_code, i));
+    dt.uvIndex = om_at(D.uv_index_max, i);
+    dt.precipitation = { probability: { percent: om_at(D.precipitation_probability_max, i) }, qpf: { quantity: om_at(D.precipitation_sum, i), unit: 'MILLIMETERS' } };
+    var nt = part(nightH.length ? nightH : hs, om_mode(nightH.map(function (h) { return h._code; })));
+    nt.precipitation = { probability: { percent: null }, qpf: { quantity: 0, unit: 'MILLIMETERS' } };
+    var sr = om_at(D.sunrise, i), ss = om_at(D.sunset, i);
+    days.push({
+      displayDate: { year: +d.slice(0, 4), month: +d.slice(5, 7), day: +d.slice(8, 10) },
+      maxTemperature: { degrees: om_at(D.temperature_2m_max, i) }, minTemperature: { degrees: om_at(D.temperature_2m_min, i) },
+      daytimeForecast: dt, nighttimeForecast: nt,
+      sunEvents: { sunriseTime: sr ? new Date(utcOf(sr)).toISOString() : null, sunsetTime: ss ? new Date(utcOf(ss)).toISOString() : null },
+      _rs: om_at(D.shortwave_radiation_sum, i), _et0ref: om_at(D.et0_fao_evapotranspiration, i)
+    });
+  });
+  return { hours: hours, history: history, days: days, timeZone: j.timezone || '', elevation: gw_num(j.elevation), provider: 'Open-Meteo' };
+}
+</textarea><p class="note">「任何人」只代表能把資料送進這份試算表的網址；沒有正確密碼的資料會被拒絕，試算表本身仍是私人的。</p>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="loading" id="loading"><div><div class="spin" style="margin:auto"></div><p id="loadingMsg">載入中…</p></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/**
+ * ET0.gs — FAO-56 Penman-Monteith reference evapotranspiration
+ * Allen, R.G., Pereira, L.S., Raes, D., Smith, M. (1998). FAO Irrigation and Drainage Paper 56.
+ *
+ * Pure functions, no Google services: can be unit-tested outside Apps Script.
+ * Units: °C, %, m/s (at 2 m), m, MJ m-2 (day or hour), kPa, mm.
+ */
+var ET0 = (function () {
+  var GSC = 0.0820;            // solar constant, MJ m-2 min-1
+  var SIGMA_DAY = 4.903e-9;    // Stefan-Boltzmann, MJ K-4 m-2 day-1
+  var SIGMA_HOUR = 2.043e-10;  // Stefan-Boltzmann, MJ K-4 m-2 h-1
+  var ALBEDO = 0.23;
+
+  function rad(d) { return d * Math.PI / 180; }
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+
+  /** Saturation vapour pressure e°(T), kPa (Eq. 11) */
+  function svp(T) { return 0.6108 * Math.exp(17.27 * T / (T + 237.3)); }
+  /** Slope of the saturation vapour pressure curve Δ, kPa/°C (Eq. 13) */
+  function slope(T) { return 4098 * svp(T) / Math.pow(T + 237.3, 2); }
+  /** Atmospheric pressure from elevation, kPa (Eq. 7) */
+  function pressure(z) { return 101.3 * Math.pow((293 - 0.0065 * z) / 293, 5.26); }
+  /** Psychrometric constant γ, kPa/°C (Eq. 8) */
+  function psychro(P) { return 0.000665 * P; }
+  /** Wind speed at height z (m) converted to 2 m (Eq. 47) */
+  function windTo2m(uz, z) { return z === 2 ? uz : uz * 4.87 / Math.log(67.8 * z - 5.42); }
+  /** Day of year 1..366 */
+  function dayOfYear(y, m, d) {
+    return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 86400000);
+  }
+  function solarDecl(J) { return 0.409 * Math.sin(2 * Math.PI * J / 365 - 1.39); } // Eq. 24
+  function invDist(J) { return 1 + 0.033 * Math.cos(2 * Math.PI * J / 365); }     // Eq. 23
+
+  /** Daily extraterrestrial radiation Ra (MJ m-2 d-1) and daylight hours N (Eq. 21, 25, 34) */
+  function extraterrestrialDaily(latDeg, J) {
+    var phi = rad(latDeg), dec = solarDecl(J), dr = invDist(J);
+    var ws = Math.acos(clamp(-Math.tan(phi) * Math.tan(dec), -1, 1));
+    var Ra = 24 * 60 / Math.PI * GSC * dr *
+      (ws * Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.sin(ws));
+    return { Ra: Math.max(Ra, 0), N: 24 / Math.PI * ws, ws: ws };
+  }
+
+  /**
+   * Hourly extraterrestrial radiation (Eq. 28-33) for the hour starting at utcStartMs.
+   * Solar time is computed from UTC and longitude (east positive).
+   */
+  function extraterrestrialHourly(latDeg, lonDeg, utcStartMs) {
+    var mid = new Date(utcStartMs + 30 * 60000);
+    var J = dayOfYear(mid.getUTCFullYear(), mid.getUTCMonth() + 1, mid.getUTCDate());
+    var b = 2 * Math.PI * (J - 81) / 364;
+    var Sc = 0.1645 * Math.sin(2 * b) - 0.1255 * Math.cos(b) - 0.025 * Math.sin(b); // Eq. 32
+    var tUtc = mid.getUTCHours() + mid.getUTCMinutes() / 60;
+    var solarTime = tUtc + lonDeg / 15 + Sc;
+    var w = Math.PI / 12 * (solarTime - 12);                                          // Eq. 31
+    var phi = rad(latDeg), dec = solarDecl(J), dr = invDist(J);
+    var ws = Math.acos(clamp(-Math.tan(phi) * Math.tan(dec), -1, 1));
+    // keep ω in [-π, π]
+    while (w > Math.PI) w -= 2 * Math.PI;
+    while (w < -Math.PI) w += 2 * Math.PI;
+    var w1 = clamp(w - Math.PI / 24, -ws, ws), w2 = clamp(w + Math.PI / 24, -ws, ws);
+    var Ra = 0;
+    if (w2 > w1) {
+      Ra = 12 * 60 / Math.PI * GSC * dr *
+        ((w2 - w1) * Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * (Math.sin(w2) - Math.sin(w1)));
+    }
+    return { Ra: Math.max(Ra, 0), J: J, omega: w, ws: ws };
+  }
+
+  /** Relative sunshine n/N estimated from cloud cover (%) — common approximation n/N ≈ 1 − C. */
+  function sunshineFromCloud(cloudPct) { return clamp(1 - cloudPct / 100, 0, 1); }
+
+  /**
+   * Daily FAO-56 Penman-Monteith (Eq. 6).
+   * p = { tmax, tmin, rhmax?, rhmin?, rhmean?, tdew?, u2, lat, elev, J,
+   *       radMethod: 'cloud'|'sunshine'|'hargreaves'|'measured',
+   *       cloud?, n?, rs?, krs?, as?, bs? }
+   */
+  function daily(p) {
+    var z = p.elev || 0;
+    var tmean = (p.tmax + p.tmin) / 2;
+    var esat = (svp(p.tmax) + svp(p.tmin)) / 2;                  // Eq. 12
+    var ea, eaMethod;
+    if (isNum(p.rhmax) && isNum(p.rhmin)) {                      // Eq. 17
+      ea = (svp(p.tmin) * p.rhmax / 100 + svp(p.tmax) * p.rhmin / 100) / 2; eaMethod = 'RHmax/RHmin';
+    } else if (isNum(p.tdew)) {                                  // Eq. 14
+      ea = svp(p.tdew); eaMethod = 'Tdew';
+    } else if (isNum(p.rhmean)) {                                // Eq. 19
+      ea = p.rhmean / 100 * esat; eaMethod = 'RHmean';
+    } else {                                                     // Eq. 48, Tdew ≈ Tmin
+      ea = svp(p.tmin); eaMethod = 'Tmin';
+    }
+    ea = Math.min(ea, esat);
+    var P = pressure(z), gam = psychro(P), D = slope(tmean);
+    var g = extraterrestrialDaily(p.lat, p.J);
+    var as = isNum(p.as) ? p.as : 0.25, bs = isNum(p.bs) ? p.bs : 0.50;
+    var Rso = (0.75 + 2e-5 * z) * g.Ra;                          // Eq. 37
+    var Rs, nN = null, method = p.radMethod || 'cloud';
+    if (method === 'measured' && isNum(p.rs)) {
+      Rs = p.rs;
+    } else if (method === 'sunshine' && isNum(p.n)) {
+      nN = clamp(p.n / g.N, 0, 1); Rs = (as + bs * nN) * g.Ra;   // Eq. 35
+    } else if (method === 'hargreaves') {
+      var krs = isNum(p.krs) ? p.krs : 0.16;                     // 0.16 interior, 0.19 coastal
+      Rs = krs * Math.sqrt(Math.max(p.tmax - p.tmin, 0)) * g.Ra; // Eq. 50
+    } else {
+      method = 'cloud';
+      nN = sunshineFromCloud(isNum(p.cloud) ? p.cloud : 50);
+      Rs = (as + bs * nN) * g.Ra;
+    }
+    Rs = Math.min(Rs, Rso);
+    var Rns = (1 - ALBEDO) * Rs;                                 // Eq. 38
+    var ratio = Rso > 0 ? clamp(Rs / Rso, 0.25, 1) : 0.5;
+    var Rnl = SIGMA_DAY * (Math.pow(p.tmax + 273.16, 4) + Math.pow(p.tmin + 273.16, 4)) / 2 *
+      (0.34 - 0.14 * Math.sqrt(ea)) * (1.35 * ratio - 0.35);    // Eq. 39
+    var Rn = Rns - Rnl, G = 0;                                   // Eq. 40, 42
+    var u2 = p.u2;
+    var num = 0.408 * D * (Rn - G) + gam * 900 / (tmean + 273) * u2 * (esat - ea);
+    var den = D + gam * (1 + 0.34 * u2);
+    var et0 = Math.max(num / den, 0);
+    return {
+      et0: et0, tmean: tmean, es: esat, ea: ea, vpd: esat - ea, eaMethod: eaMethod,
+      P: P, gamma: gam, delta: D, Ra: g.Ra, N: g.N, nN: nN, Rs: Rs, Rso: Rso,
+      Rns: Rns, Rnl: Rnl, Rn: Rn, G: G, u2: u2, radMethod: method,
+      radTerm: 0.408 * D * (Rn - G) / den, aeroTerm: gam * 900 / (tmean + 273) * u2 * (esat - ea) / den
+    };
+  }
+
+  /**
+   * Hourly FAO-56 Penman-Monteith (Eq. 53).
+   * p = { t, rh, u2, lat, lon, elev, utcStartMs, cloud?, rs? }
+   */
+  function hourly(p) {
+    var z = p.elev || 0;
+    var h = extraterrestrialHourly(p.lat, p.lon, p.utcStartMs);
+    var Rso = (0.75 + 2e-5 * z) * h.Ra;
+    var s = sunshineFromCloud(isNum(p.cloud) ? p.cloud : 50);
+    var Rs = isNum(p.rs) ? p.rs : (0.25 + 0.5 * s) * h.Ra;
+    Rs = Math.min(Rs, Rso);
+    // Rs/Rso: from radiation in daylight; at night (or sun very low) from cloud-based estimate
+    var ratio = (isNum(p.rs) && Rso > 0.05) ? Rs / Rso : (0.25 + 0.5 * s) / (0.75 + 2e-5 * z);
+    ratio = clamp(ratio, 0.25, 1);
+    var e0 = svp(p.t), ea = e0 * clamp(p.rh, 0, 100) / 100;
+    var Rnl = SIGMA_HOUR * Math.pow(p.t + 273.16, 4) * (0.34 - 0.14 * Math.sqrt(ea)) * (1.35 * ratio - 0.35);
+    var Rn = (1 - ALBEDO) * Rs - Rnl;
+    var day = h.Ra > 0;
+    var G = day ? 0.1 * Rn : 0.5 * Rn;                           // Eq. 45, 46
+    var P = pressure(z), gam = psychro(P), D = slope(p.t);
+    var num = 0.408 * D * (Rn - G) + gam * 37 / (p.t + 273) * p.u2 * (e0 - ea);
+    var den = D + gam * (1 + 0.34 * p.u2);
+    return { et0: num / den, Ra: h.Ra, Rs: Rs, Rso: Rso, Rn: Rn, G: G, ea: ea, es: e0, isDay: day };
+  }
+
+  function isNum(x) { return typeof x === 'number' && isFinite(x); }
+
+  /** Simple level classification for display */
+  function level(et0) {
+    if (et0 < 2) return { code: 'low', label: '低' };
+    if (et0 < 4) return { code: 'mid', label: '中' };
+    if (et0 < 6) return { code: 'high', label: '高' };
+    return { code: 'vhigh', label: '極高' };
+  }
+
+  return {
+    svp: svp, slope: slope, pressure: pressure, psychro: psychro, windTo2m: windTo2m,
+    dayOfYear: dayOfYear, extraterrestrialDaily: extraterrestrialDaily,
+    extraterrestrialHourly: extraterrestrialHourly, sunshineFromCloud: sunshineFromCloud,
+    daily: daily, hourly: hourly, level: level, isNum: isNum
+  };
+})();
+
+/**
+ * Process.gs — turns Google Weather API responses into hourly / daily records with ET0.
+ * Pure functions (depend only on ET0.gs) so they can be tested outside Apps Script.
+ */
+var WIND_HEIGHT_M = 10; // Google Weather API wind is treated as standard 10 m wind
+
+function gw_num(x) { return (typeof x === 'number' && isFinite(x)) ? x : null; }
+function gw_deg(t) { return t && gw_num(t.degrees) !== null ? t.degrees : null; }
+
+/** Convert a Google wind speed object {value, unit} to m/s */
+function gw_ms(speed) {
+  if (!speed || gw_num(speed.value) === null) return null;
+  var v = speed.value;
+  switch (speed.unit) {
+    case 'MILES_PER_HOUR': return v * 0.44704;
+    case 'METERS_PER_SECOND': return v;
+    case 'KNOTS': return v * 0.514444;
+    default: return v / 3.6; // KILOMETERS_PER_HOUR (METRIC default)
+  }
+}
+function gw_mm(qpf) {
+  if (!qpf || gw_num(qpf.quantity) === null) return null;
+  return qpf.unit === 'INCHES' ? qpf.quantity * 25.4 : qpf.quantity;
+}
+function gw_pad(n) { return (n < 10 ? '0' : '') + n; }
+function gw_dateKey(d) { return d.year + '-' + gw_pad(d.month) + '-' + gw_pad(d.day); }
+function gw_condText(wc) { return wc && wc.description ? wc.description.text : ''; }
+function gw_condType(wc) { return wc ? (wc.type || '') : ''; }
+function gw_icon(wc) { return wc && wc.iconBaseUri ? wc.iconBaseUri : ''; }
+function gw_round(x, d) { if (x === null || x === undefined || !isFinite(x)) return null; var f = Math.pow(10, d || 0); return Math.round(x * f) / f; }
+function gw_mean(a) { a = a.filter(function (x) { return x !== null; }); return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : null; }
+function gw_max(a) { a = a.filter(function (x) { return x !== null; }); return a.length ? Math.max.apply(null, a) : null; }
+function gw_min(a) { a = a.filter(function (x) { return x !== null; }); return a.length ? Math.min.apply(null, a) : null; }
+function gw_sum(a) { a = a.filter(function (x) { return x !== null; }); return a.length ? a.reduce(function (s, x) { return s + x; }, 0) : null; }
+
+/**
+ * @param {Object} raw { current, hours: [ForecastHour], days: [ForecastDay], timeZone }
+ * @param {Object} o   { lat, lon, elev, place, radMethod, krs }
+ */
+function buildDataset(raw, o) {
+  var lat = o.lat, lon = o.lon, elev = gw_num(o.elev) !== null ? o.elev : 0;
+  var radMethod = o.radMethod || 'cloud', krs = gw_num(o.krs) !== null ? o.krs : 0.16;
+  var provider = raw.provider || 'Google Weather API';
+
+  // ---------- hourly ----------
+  // past hours (history/hours, up to 24 h) come first, then the forecast; overlapping hours keep the forecast-free history value
+  var fc = raw.hours || [], firstFc = fc.length ? Date.parse(fc[0].interval.startTime) : Infinity;
+  var past = (raw.history || []).filter(function (h) { return Date.parse(h.interval.startTime) < firstFc; })
+    .sort(function (a, b) { return Date.parse(a.interval.startTime) - Date.parse(b.interval.startTime); });
+  past.forEach(function (h) { h._kind = '歷史'; });
+  fc.forEach(function (h) { h._kind = '預報'; });
+  var hourly = past.concat(fc).map(function (h) {
+    var t = gw_deg(h.temperature), rh = gw_num(h.relativeHumidity);
+    var u10 = gw_ms(h.wind && h.wind.speed);
+    var u2 = u10 !== null ? ET0.windTo2m(u10, WIND_HEIGHT_M) : null;
+    var start = Date.parse(h.interval.startTime);
+    var et = null, Rs = null, Ra = null;
+    if (t !== null && rh !== null && u2 !== null) {
+      var r = ET0.hourly({ t: t, rh: rh, u2: u2, lat: lat, lon: lon, elev: elev, utcStartMs: start, cloud: gw_num(h.cloudCover), rs: gw_num(h._rs) === null ? undefined : h._rs });
+      et = r.et0; Rs = r.Rs; Ra = r.Ra;
+    }
+    var d = h.displayDateTime || {};
+    return {
+      time: h.interval.startTime, kind: h._kind || '預報',
+      date: gw_dateKey(d), hour: d.hours || 0,
+      label: gw_pad(d.month) + '/' + gw_pad(d.day) + ' ' + gw_pad(d.hours || 0) + ':00',
+      isDay: !!h.isDaytime,
+      cond: gw_condText(h.weatherCondition), condType: gw_condType(h.weatherCondition), icon: gw_icon(h.weatherCondition),
+      t: t, feels: gw_deg(h.feelsLikeTemperature), dew: gw_deg(h.dewPoint), rh: rh,
+      wind10: gw_round(u10, 2), u2: gw_round(u2, 2), gust: gw_round(gw_ms(h.wind && h.wind.gust), 2),
+      windDir: h.wind && h.wind.direction ? h.wind.direction.degrees : null,
+      windCard: h.wind && h.wind.direction ? h.wind.direction.cardinal : '',
+      pressure: h.airPressure ? gw_num(h.airPressure.meanSeaLevelMillibars) : null,
+      cloud: gw_num(h.cloudCover), uv: gw_num(h.uvIndex),
+      pop: h.precipitation && h.precipitation.probability ? gw_num(h.precipitation.probability.percent) : null,
+      precip: gw_mm(h.precipitation && h.precipitation.qpf),
+      thunder: gw_num(h.thunderstormProbability),
+      Ra: gw_round(Ra, 3), Rs: gw_round(Rs, 3), et0: gw_round(et, 3)
+    };
+  });
+  var byDate = {};
+  hourly.forEach(function (h) { (byDate[h.date] = byDate[h.date] || []).push(h); });
+
+  // ---------- daily ----------
+  var daily = (raw.days || []).map(function (fd) {
+    var key = gw_dateKey(fd.displayDate);
+    var hs = byDate[key] || [];
+    var dt = fd.daytimeForecast || {}, nt = fd.nighttimeForecast || {};
+    var tmax = gw_deg(fd.maxTemperature), tmin = gw_deg(fd.minTemperature);
+    var full = hs.length >= 20;
+    var rhmax, rhmin, u2, cloud, source;
+    if (full) {
+      var tmaxH = gw_max(hs.map(function (h) { return h.t; })), tminH = gw_min(hs.map(function (h) { return h.t; }));
+      if (tmax === null) tmax = tmaxH; if (tmin === null) tmin = tminH;
+      rhmax = gw_max(hs.map(function (h) { return h.rh; }));
+      rhmin = gw_min(hs.map(function (h) { return h.rh; }));
+      u2 = gw_mean(hs.map(function (h) { return h.u2; }));
+      var dayHours = hs.filter(function (h) { return h.isDay; });
+      cloud = gw_mean((dayHours.length ? dayHours : hs).map(function (h) { return h.cloud; }));
+      source = '逐時 (' + hs.length + ' h)';
+    } else {
+      // daytime / nighttime summaries: night RH ≈ RHmax, day RH ≈ RHmin
+      rhmax = gw_max([gw_num(nt.relativeHumidity), gw_num(dt.relativeHumidity)]);
+      rhmin = gw_min([gw_num(nt.relativeHumidity), gw_num(dt.relativeHumidity)]);
+      var ud = gw_ms(dt.wind && dt.wind.speed), un = gw_ms(nt.wind && nt.wind.speed);
+      var u10 = gw_mean([ud, un]);
+      u2 = u10 !== null ? ET0.windTo2m(u10, WIND_HEIGHT_M) : null;
+      cloud = gw_num(dt.cloudCover);
+      if (cloud === null) cloud = gw_num(nt.cloudCover);
+      source = '日/夜摘要';
+    }
+    var precip = gw_sum([gw_mm(dt.precipitation && dt.precipitation.qpf), gw_mm(nt.precipitation && nt.precipitation.qpf)]);
+    var pop = gw_max([
+      dt.precipitation && dt.precipitation.probability ? gw_num(dt.precipitation.probability.percent) : null,
+      nt.precipitation && nt.precipitation.probability ? gw_num(nt.precipitation.probability.percent) : null]);
+    var d = fd.displayDate;
+    var rec = {
+      date: key, dow: ['日', '一', '二', '三', '四', '五', '六'][new Date(Date.UTC(d.year, d.month - 1, d.day)).getUTCDay()],
+      cond: gw_condText(dt.weatherCondition) || gw_condText(nt.weatherCondition),
+      condType: gw_condType(dt.weatherCondition) || gw_condType(nt.weatherCondition),
+      icon: gw_icon(dt.weatherCondition),
+      nightCond: gw_condText(nt.weatherCondition),
+      tmax: tmax, tmin: tmin, rhmax: rhmax, rhmin: rhmin,
+      u2: gw_round(u2, 2), cloud: gw_round(cloud, 0), precip: gw_round(precip, 1), pop: pop,
+      uv: gw_num(dt.uvIndex), windCard: dt.wind && dt.wind.direction ? dt.wind.direction.cardinal : '',
+      sunrise: fd.sunEvents ? fd.sunEvents.sunriseTime : null, sunset: fd.sunEvents ? fd.sunEvents.sunsetTime : null,
+      source: (provider === 'Open-Meteo' ? 'Open-Meteo · ' : '') + source, hoursAvailable: hs.length,
+      et0Ref: gw_round(gw_num(fd._et0ref), 2),
+      et0: null, et0Hourly: null
+    };
+    if (tmax !== null && tmin !== null && u2 !== null) {
+      var r = ET0.daily({
+        tmax: tmax, tmin: tmin, rhmax: rhmax, rhmin: rhmin, u2: u2, lat: lat, elev: elev,
+        J: ET0.dayOfYear(d.year, d.month, d.day), radMethod: gw_num(fd._rs) !== null ? 'measured' : radMethod, rs: gw_num(fd._rs), cloud: cloud, krs: krs
+      });
+      rec.et0 = gw_round(r.et0, 2);
+      rec.level = ET0.level(r.et0);
+      rec.calc = {
+        tmean: gw_round(r.tmean, 2), es: gw_round(r.es, 3), ea: gw_round(r.ea, 3), vpd: gw_round(r.vpd, 3),
+        delta: gw_round(r.delta, 4), gamma: gw_round(r.gamma, 4), P: gw_round(r.P, 2),
+        Ra: gw_round(r.Ra, 2), N: gw_round(r.N, 2), nN: gw_round(r.nN, 3), Rs: gw_round(r.Rs, 2), Rso: gw_round(r.Rso, 2),
+        Rns: gw_round(r.Rns, 2), Rnl: gw_round(r.Rnl, 2), Rn: gw_round(r.Rn, 2),
+        radTerm: gw_round(r.radTerm, 2), aeroTerm: gw_round(r.aeroTerm, 2), eaMethod: r.eaMethod, radMethod: r.radMethod
+      };
+    }
+    if (hs.length === 24) rec.et0Hourly = gw_round(gw_sum(hs.map(function (h) { return h.et0 === null ? null : Math.max(h.et0, 0); })), 2);
+    return rec;
+  });
+
+  // ---------- current ----------
+  // without a currentConditions call, "now" = the forecast for the current hour (saves one API call)
+  var fromFc = !raw.current && fc.length > 0;
+  var c = raw.current || (fromFc ? fc[0] : {}), current = null;
+  if (raw.current || fromFc) {
+    current = {
+      time: c.currentTime || (c.interval && c.interval.startTime), fromForecast: fromFc, isDay: !!c.isDaytime,
+      cond: gw_condText(c.weatherCondition), condType: gw_condType(c.weatherCondition), icon: gw_icon(c.weatherCondition),
+      t: gw_deg(c.temperature), feels: gw_deg(c.feelsLikeTemperature), dew: gw_deg(c.dewPoint),
+      rh: gw_num(c.relativeHumidity), uv: gw_num(c.uvIndex), cloud: gw_num(c.cloudCover),
+      wind10: gw_round(gw_ms(c.wind && c.wind.speed), 2),
+      windCard: c.wind && c.wind.direction ? c.wind.direction.cardinal : '',
+      windDir: c.wind && c.wind.direction ? c.wind.direction.degrees : null,
+      pressure: c.airPressure ? gw_num(c.airPressure.meanSeaLevelMillibars) : null,
+      visibility: c.visibility ? gw_num(c.visibility.distance) : null,
+      precip: gw_mm(c.precipitation && c.precipitation.qpf),
+      pop: c.precipitation && c.precipitation.probability ? gw_num(c.precipitation.probability.percent) : null,
+      todayMax: c.currentConditionsHistory ? gw_deg(c.currentConditionsHistory.maxTemperature) : null,
+      todayMin: c.currentConditionsHistory ? gw_deg(c.currentConditionsHistory.minTemperature) : null
+    };
+  }
+
+  var todayKey = daily.length ? daily[0].date : (hourly.length ? hourly[hourly.length - 1].date : '');
+  return {
+    todayDate: todayKey,
+    location: { lat: lat, lon: lon, elev: gw_round(elev, 0), place: o.place || '', timeZone: raw.timeZone || '' },
+    settings: { radMethod: radMethod, krs: krs, windHeight: WIND_HEIGHT_M, provider: provider },
+    fetchedAt: new Date().toISOString(),
+    current: current, hourly: hourly, daily: daily
+  };
+}
+
+
+// ───────── Open-Meteo（免金鑰）→ 與 Google 相同的內部格式 ─────────
+// https://open-meteo.com  資料授權 CC BY 4.0；一次呼叫取得過去 1 天 + 未來預報、逐時太陽輻射與海拔。
+var OM_WMO = { 0: ['晴朗', 'CLEAR'], 1: ['大致晴朗', 'MOSTLY_CLEAR'], 2: ['局部多雲', 'PARTLY_CLOUDY'], 3: ['陰天', 'CLOUDY'],
+  45: ['霧', 'FOG'], 48: ['霧凇', 'FOG'], 51: ['毛毛雨', 'LIGHT_RAIN'], 53: ['毛毛雨', 'LIGHT_RAIN'], 55: ['濃毛毛雨', 'RAIN'],
+  56: ['凍毛毛雨', 'LIGHT_FREEZING_RAIN'], 57: ['凍毛毛雨', 'FREEZING_RAIN'], 61: ['小雨', 'LIGHT_RAIN'], 63: ['雨', 'RAIN'], 65: ['大雨', 'HEAVY_RAIN'],
+  66: ['凍雨', 'LIGHT_FREEZING_RAIN'], 67: ['凍雨', 'FREEZING_RAIN'], 71: ['小雪', 'LIGHT_SNOW'], 73: ['雪', 'SNOW'], 75: ['大雪', 'HEAVY_SNOW'], 77: ['雪粒', 'SNOW'],
+  80: ['陣雨', 'RAIN_SHOWERS'], 81: ['陣雨', 'RAIN_SHOWERS'], 82: ['強陣雨', 'HEAVY_RAIN'], 85: ['陣雪', 'SNOW_SHOWERS'], 86: ['強陣雪', 'SNOW_SHOWERS'],
+  95: ['雷雨', 'THUNDERSTORM'], 96: ['雷雨伴冰雹', 'THUNDERSTORM'], 99: ['雷雨伴冰雹', 'THUNDERSTORM'] };
+var OM_HOURLY = 'temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,pressure_msl,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,shortwave_radiation,uv_index,is_day';
+var OM_DAILY = 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,uv_index_max,sunrise,sunset,shortwave_radiation_sum,et0_fao_evapotranspiration';
+var OM_CARD = ['NORTH', 'NORTH_NORTHEAST', 'NORTHEAST', 'EAST_NORTHEAST', 'EAST', 'EAST_SOUTHEAST', 'SOUTHEAST', 'SOUTH_SOUTHEAST', 'SOUTH', 'SOUTH_SOUTHWEST', 'SOUTHWEST', 'WEST_SOUTHWEST', 'WEST', 'WEST_NORTHWEST', 'NORTHWEST', 'NORTH_NORTHWEST'];
+
+function openMeteoUrl(lat, lon, days) {
+  return 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&hourly=' + OM_HOURLY + '&daily=' + OM_DAILY +
+    '&timezone=auto&forecast_days=' + Math.min(16, Math.max(1, days)) + '&past_days=1&wind_speed_unit=ms';
+}
+function om_cond(code) { var w = OM_WMO[code]; return w ? { description: { text: w[0] }, type: w[1] } : null; }
+function om_at(a, i) { return a && i >= 0 && i < a.length && a[i] !== null && a[i] !== undefined ? a[i] : null; }
+function om_mode(list) { var c = {}, best = null; list.forEach(function (x) { if (x === null) return; c[x] = (c[x] || 0) + 1; if (best === null || c[x] > c[best] || (c[x] === c[best] && x > best)) best = x; }); return best === null ? null : Number(best); }
+
+/** @param {Object} j Open-Meteo JSON  @param {number} nowMs current time (ms) */
+function openMeteoToRaw(j, nowMs) {
+  var off = (j.utc_offset_seconds || 0) * 1000, H = j.hourly || {}, D = j.daily || {};
+  var utcOf = function (local) { return Date.parse(local.length === 10 ? local + 'T00:00:00Z' : local + (local.length === 16 ? ':00' : '') + 'Z') - off; };
+  var nowHour = Math.floor(nowMs / 3600000) * 3600000;
+  var all = (H.time || []).map(function (t, i) {
+    var u = utcOf(t), dir = om_at(H.wind_direction_10m, i), sw = om_at(H.shortwave_radiation, i + 1), pr = om_at(H.precipitation, i + 1);
+    return {
+      interval: { startTime: new Date(u).toISOString(), endTime: new Date(u + 3600000).toISOString() },
+      displayDateTime: { year: +t.slice(0, 4), month: +t.slice(5, 7), day: +t.slice(8, 10), hours: +t.slice(11, 13) || 0 },
+      isDaytime: om_at(H.is_day, i) === 1, _code: om_at(H.weather_code, i), weatherCondition: om_cond(om_at(H.weather_code, i)),
+      temperature: { degrees: om_at(H.temperature_2m, i) }, feelsLikeTemperature: { degrees: om_at(H.apparent_temperature, i) },
+      dewPoint: { degrees: om_at(H.dew_point_2m, i) }, relativeHumidity: om_at(H.relative_humidity_2m, i),
+      precipitation: { probability: { percent: om_at(H.precipitation_probability, i) }, qpf: { quantity: pr, unit: 'MILLIMETERS' } },
+      airPressure: { meanSeaLevelMillibars: om_at(H.pressure_msl, i) }, cloudCover: om_at(H.cloud_cover, i), uvIndex: om_at(H.uv_index, i),
+      visibility: { distance: om_at(H.visibility, i) === null ? null : H.visibility[i] / 1000 },
+      wind: { direction: { degrees: dir, cardinal: dir === null ? '' : OM_CARD[Math.round(dir / 22.5) % 16] },
+        speed: { value: om_at(H.wind_speed_10m, i), unit: 'METERS_PER_SECOND' }, gust: { value: om_at(H.wind_gusts_10m, i), unit: 'METERS_PER_SECOND' } },
+      // Open-Meteo radiation and precipitation are means / sums over the PRECEDING hour → value at t+1 belongs to [t, t+1)
+      _rs: sw === null ? null : sw * 0.0036, _u: u
+    };
+  }).filter(function (h) { return h.temperature.degrees !== null; });
+  var history = all.filter(function (h) { return h._u < nowHour && h._u >= nowHour - 24 * 3600000; });
+  var hours = all.filter(function (h) { return h._u >= nowHour; });
+  var today = new Date(nowMs + off).toISOString().slice(0, 10);
+  var mean = function (a) { a = a.filter(function (x) { return x !== null && x !== undefined; }); return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : null; };
+  var part = function (hs, code) {
+    return { weatherCondition: om_cond(code), relativeHumidity: mean(hs.map(function (h) { return h.relativeHumidity; })),
+      cloudCover: mean(hs.map(function (h) { return h.cloudCover; })),
+      wind: { speed: { value: mean(hs.map(function (h) { return h.wind.speed.value; })), unit: 'METERS_PER_SECOND' } } };
+  };
+  var days = [];
+  (D.time || []).forEach(function (d, i) {
+    if (d < today) return;
+    var hs = all.filter(function (h) { return h.interval && (h.displayDateTime.year + '-' + gw_pad(h.displayDateTime.month) + '-' + gw_pad(h.displayDateTime.day)) === d; });
+    var dayH = hs.filter(function (h) { return h.isDaytime; }), nightH = hs.filter(function (h) { return !h.isDaytime; });
+    var dt = part(dayH.length ? dayH : hs, om_at(D.weather_code, i));
+    dt.uvIndex = om_at(D.uv_index_max, i);
+    dt.precipitation = { probability: { percent: om_at(D.precipitation_probability_max, i) }, qpf: { quantity: om_at(D.precipitation_sum, i), unit: 'MILLIMETERS' } };
+    var nt = part(nightH.length ? nightH : hs, om_mode(nightH.map(function (h) { return h._code; })));
+    nt.precipitation = { probability: { percent: null }, qpf: { quantity: 0, unit: 'MILLIMETERS' } };
+    var sr = om_at(D.sunrise, i), ss = om_at(D.sunset, i);
+    days.push({
+      displayDate: { year: +d.slice(0, 4), month: +d.slice(5, 7), day: +d.slice(8, 10) },
+      maxTemperature: { degrees: om_at(D.temperature_2m_max, i) }, minTemperature: { degrees: om_at(D.temperature_2m_min, i) },
+      daytimeForecast: dt, nighttimeForecast: nt,
+      sunEvents: { sunriseTime: sr ? new Date(utcOf(sr)).toISOString() : null, sunsetTime: ss ? new Date(utcOf(ss)).toISOString() : null },
+      _rs: om_at(D.shortwave_radiation_sum, i), _et0ref: om_at(D.et0_fao_evapotranspiration, i)
+    });
+  });
+  return { hours: hours, history: history, days: days, timeZone: j.timezone || '', elevation: gw_num(j.elevation), provider: 'Open-Meteo' };
+}
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f = (x, d = 1) => x === null || x === undefined || !isFinite(x) ? '—' : Number(x).toFixed(d);
+const CARD = {NORTH:'北',NORTH_NORTHEAST:'北北東',NORTHEAST:'東北',EAST_NORTHEAST:'東北東',EAST:'東',EAST_SOUTHEAST:'東南東',SOUTHEAST:'東南',SOUTH_SOUTHEAST:'南南東',SOUTH:'南',SOUTH_SOUTHWEST:'南南西',SOUTHWEST:'西南',WEST_SOUTHWEST:'西南西',WEST:'西',WEST_NORTHWEST:'西北西',NORTHWEST:'西北',NORTH_NORTHWEST:'北北西'};
+const card = c => CARD[c] || c || '';
+const icon = (u) => u ? esc(u) + '.svg' : '';
+
+/* ---------- local API (single-file version) ---------- */
+const LS = {
+  get(k, d){ try { const v = localStorage.getItem('et0_' + k); return v === null ? d : JSON.parse(v); } catch(e) { return d; } },
+  set(k, v){ try { localStorage.setItem('et0_' + k, JSON.stringify(v)); return true; } catch(e) { return false; } }
+};
+const DEF = { source: 'openmeteo', radMethod: 'cloud', krs: 0.16, horizonDays: 10, hourlyHours: 48, cacheMin: 60, saveHourly: true, apiKey: '', hookUrl: '', hookToken: '', sheetUrl: '' };
+const cfg = () => Object.assign({}, DEF, LS.get('cfg', {}));
+const WX = 'https://weather.googleapis.com/v1/';
+const DAILY_HEADERS = ['同步時間','地點','緯度','經度','海拔(m)','日期','星期','天氣','最高溫(°C)','最低溫(°C)','平均溫(°C)','RHmax(%)','RHmin(%)','風速u2(m/s)','雲量(%)','降水量(mm)','降雨機率(%)','Ra(MJ/m²/d)','Rs(MJ/m²/d)','Rn(MJ/m²/d)','es(kPa)','ea(kPa)','VPD(kPa)','ET₀ 日PM(mm/d)','ET₀ 逐時加總(mm/d)','ET₀ 等級','輻射估算法','資料來源','預報來源'];
+const HOURLY_HEADERS = ['同步時間','地點','緯度','經度','時間(當地)','日期','時','天氣','氣溫(°C)','體感(°C)','露點(°C)','RH(%)','風速10m(m/s)','風速u2(m/s)','陣風(m/s)','風向(°)','風向','海平面氣壓(hPa)','雲量(%)','UV','降雨機率(%)','降水量(mm)','雷雨機率(%)','Ra(MJ/m²/h)','Rs(MJ/m²/h)','ET₀(mm/h)'];
+const LOG_HEADERS = ['同步時間','觸發方式','地點','緯度','經度','逐日筆數','逐時筆數','狀態','訊息'];
+const nowStamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+const vv = x => x === null || x === undefined ? '' : x;
+
+async function wget(path, lat, lon, extra){
+  const c = cfg();
+  if (!c.apiKey) throw new Error('尚未設定 Google Weather API 金鑰（請到「設定」頁輸入）');
+  const q = new URLSearchParams(Object.assign({ key: c.apiKey, 'location.latitude': lat, 'location.longitude': lon, languageCode: 'zh-TW', unitsSystem: 'METRIC' }, extra || {}));
+  let r;
+  try { r = await fetch(WX + path + '?' + q.toString()); }
+  catch (e) { throw new Error('無法連線 Google Weather API：請確認網路，以及金鑰的「應用程式限制」沒有擋住這個網頁'); }
+  const b = await r.json().catch(() => null);
+  if (r.status === 429) throw new Error('Weather API 429：今日配額已用完。配額於台灣時間下午 4 點重置，或到 Google Cloud Console「配額」提高「Forecast Hours Usage per day」上限');
+  if (!r.ok) throw new Error('Weather API ' + r.status + '：' + (b && b.error ? b.error.message : r.statusText));
+  return b;
+}
+async function hoursPage(lat, lon, hours, token){
+  // ask for everything in one page; if the API refuses a large page, fall back to 24 per page
+  const big = { hours, pageSize: hours }, small = { hours, pageSize: 24 };
+  if (token) { big.pageToken = token; small.pageToken = token; }
+  if (LS.get('smallPages', false)) return wget('forecast/hours:lookup', lat, lon, small);
+  try { return await wget('forecast/hours:lookup', lat, lon, big); }
+  catch (e) { if (!/ 400：/.test(e.message)) throw e; LS.set('smallPages', true); return wget('forecast/hours:lookup', lat, lon, small); }
+}
+async function fetchOpenMeteo(lat, lon, days){
+  let r;
+  try { r = await fetch(openMeteoUrl(lat, lon, days)); }
+  catch (e) { throw new Error('無法連線 Open-Meteo，請確認網路'); }
+  const j = await r.json().catch(() => null);
+  if (r.status === 429) throw new Error('Open-Meteo 今日免費額度已用完（每日 10,000 次），請明天再試，或在設定改用 Google 金鑰');
+  if (!r.ok || !j || j.error) throw new Error('Open-Meteo：' + ((j && j.reason) || r.status));
+  return openMeteoToRaw(j, Date.now());
+}
+async function fetchRaw(lat, lon, days){
+  if (cfg().source !== 'google') return fetchOpenMeteo(lat, lon, days);
+  const hours = Math.min(240, days * 24, Number(cfg().hourlyHours) || 48);
+  // 3 calls per refresh: daily, hourly (one page), past 24 h; "now" comes from the current hour's forecast
+  const [d1, h1, hist] = await Promise.all([
+    wget('forecast/days:lookup', lat, lon, { days, pageSize: days }),
+    hoursPage(lat, lon, hours),
+    wget('history/hours:lookup', lat, lon, { hours: 24, pageSize: 24 }).catch(() => ({ historyHours: [] }))]);
+  let dl = d1.forecastDays || [], tok = d1.nextPageToken, g = 0;
+  while (tok && dl.length < days && g++ < 5) { const m = await wget('forecast/days:lookup', lat, lon, { days, pageSize: days, pageToken: tok }); dl = dl.concat(m.forecastDays || []); tok = m.nextPageToken; }
+  let hl = h1.forecastHours || []; tok = h1.nextPageToken; g = 0;
+  while (tok && hl.length < hours && g++ < 12) { const m = await hoursPage(lat, lon, hours, tok); hl = hl.concat(m.forecastHours || []); tok = m.nextPageToken; }
+  return { days: dl.slice(0, days), hours: hl, history: hist.historyHours || [], timeZone: (h1.timeZone && h1.timeZone.id) || '' };
+}
+async function elevation(lat, lon){
+  const k = 'elev_' + lat.toFixed(3) + '_' + lon.toFixed(3), hit = LS.get(k, null);
+  if (hit !== null) return hit;
+  try {
+    const j = await (await fetch('https://api.open-meteo.com/v1/elevation?latitude=' + lat + '&longitude=' + lon)).json();
+    const z = Math.max(0, Number(j.elevation[0])); if (isFinite(z)) { LS.set(k, z); return z; }
+  } catch (e) {}
+  return null;
+}
+async function placeName(lat, lon){
+  const k = 'place_' + lat.toFixed(3) + '_' + lon.toFixed(3), hit = LS.get(k, null);
+  if (hit) return hit;
+  try {
+    const j = await (await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=zh-TW&lat=' + lat + '&lon=' + lon)).json();
+    const a = j.address || {}, parts = [];
+    [a.state, a.county, a.city, a.town, a.suburb, a.city_district, a.village].forEach(x => { if (x && !parts.includes(x)) parts.push(x); });
+    const name = parts.slice(0, 2).join(' ') || j.display_name;
+    if (name) { LS.set(k, name); return name; }
+  } catch (e) {}
+  return lat.toFixed(3) + ', ' + lon.toFixed(3);
+}
+function rowsFor(ds){
+  const stamp = nowStamp(), L = ds.location, c = cfg();
+  const radLabel = ds.settings.radMethod === 'hargreaves' ? 'Hargreaves 溫差法 (kRs=' + ds.settings.krs + ')' : '雲量→日照比 (Angström)';
+  const daily = ds.daily.map(d => { const k = d.calc || {}; return [stamp, L.place, L.lat, L.lon, L.elev, d.date, '週' + d.dow, d.cond,
+    vv(d.tmax), vv(d.tmin), vv(k.tmean), vv(d.rhmax), vv(d.rhmin), vv(d.u2), vv(d.cloud), vv(d.precip), vv(d.pop), vv(k.Ra), vv(k.Rs), vv(k.Rn),
+    vv(k.es), vv(k.ea), vv(k.vpd), vv(d.et0), vv(d.et0Hourly), d.level ? d.level.label : '', radLabel, d.source, 'Google Weather API']; });
+  const hourly = c.saveHourly ? ds.hourly.map(h => [stamp, L.place, L.lat, L.lon, h.label, h.date, h.hour, h.cond, vv(h.t), vv(h.feels), vv(h.dew), vv(h.rh),
+    vv(h.wind10), vv(h.u2), vv(h.gust), vv(h.windDir), h.windCard, vv(h.pressure), vv(h.cloud), vv(h.uv), vv(h.pop), vv(h.precip), vv(h.thunder), vv(h.Ra), vv(h.Rs), vv(h.et0)]) : [];
+  return { stamp, daily, hourly };
+}
+async function hookPost(payload){
+  const c = cfg();
+  if (!c.hookUrl) throw new Error('尚未設定試算表 Webhook 網址（請到「設定」頁，依說明建立）');
+  const body = JSON.stringify(Object.assign({ token: c.hookToken || '' }, payload));
+  let res = null;
+  try {
+    const resp = await fetch(c.hookUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
+    res = await resp.json().catch(() => null);
+    if (!res) throw new Error('試算表回應不是正確格式：請確認 Webhook 網址是 …/exec，且已用「新版本」重新部署');
+  } catch (e) {
+    if (e.message && e.message.startsWith('試算表')) throw e;
+    try { await fetch(c.hookUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }); return { ok: true, unconfirmed: true }; }
+    catch (e2) { throw new Error('無法連線試算表 Webhook，請確認網址，以及部署的「誰可以存取」為「任何人」'); }
+  }
+  if (res.ok === false) throw new Error('試算表回應：' + (res.error || '失敗'));
+  const cc = cfg(); if (res.url && !cc.sheetUrl) { cc.sheetUrl = res.url; LS.set('cfg', cc); }
+  return res;
+}
+function addLog(row){ const log = LS.get('log', []); log.unshift(row); LS.set('log', log.slice(0, 100)); }
+
+const API = {
+  getSettings(){
+    const c = cfg();
+    return Object.assign({}, c, { apiKey: undefined, hasKey: !!c.apiKey, keyMasked: c.apiKey ? c.apiKey.slice(0, 6) + '…' + c.apiKey.slice(-4) : '',
+      isOwner: true, defaults: { lat: 23.6978, lon: 120.9605 }, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+  },
+  saveSettings(s){
+    const c = cfg();
+    if (s.apiKey && String(s.apiKey).trim()) c.apiKey = String(s.apiKey).trim();
+    if (s.radMethod) c.radMethod = s.radMethod;
+    if (s.source === 'google' || s.source === 'openmeteo') c.source = s.source;
+    if (s.krs) c.krs = Number(s.krs);
+    if (s.horizonDays) c.horizonDays = Math.min(10, Math.max(1, Math.round(Number(s.horizonDays))));
+    if (typeof s.saveHourly === 'boolean') c.saveHourly = s.saveHourly;
+    if (s.cacheMin) c.cacheMin = Math.min(720, Math.max(10, Math.round(Number(s.cacheMin))));
+    if (s.hourlyHours) c.hourlyHours = Math.min(240, Math.max(24, Math.round(Number(s.hourlyHours))));
+    ['hookUrl', 'hookToken', 'sheetUrl'].forEach(k => { if (typeof s[k] === 'string') c[k] = s[k].trim(); });
+    if (c.hookUrl && !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(c.hookUrl)) throw new Error('Webhook 網址應為 https://script.google.com/macros/s/…/exec');
+    if (!LS.set('cfg', c)) throw new Error('瀏覽器不允許儲存設定（請關閉無痕模式）');
+    LS.set('cache', {});
+    return API.getSettings();
+  },
+  async testApiKey(){
+    const r = await wget('currentConditions:lookup', 23.6978, 120.9605);
+    return { ok: true, temperature: r.temperature ? r.temperature.degrees : null, condition: r.weatherCondition ? r.weatherCondition.description.text : '' };
+  },
+  async getForecast(lat, lon, opt){
+    opt = opt || {};
+    lat = Math.round(Number(lat) * 10000) / 10000; lon = Math.round(Number(lon) * 10000) / 10000;
+    if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new Error('座標不正確');
+    const c = cfg(), manual = opt.elev !== undefined && opt.elev !== null && opt.elev !== '' && isFinite(Number(opt.elev));
+    const key = [c.source, lat, lon, c.horizonDays, c.hourlyHours, c.radMethod, c.krs, manual ? opt.elev : 'auto'].join('_');
+    const cache = LS.get('cache', {}), hit = cache[key], age = hit ? Date.now() - hit.at : Infinity;
+    const ttl = (Number(c.cacheMin) || 60) * 60000;
+    if (hit && (age < (opt.force ? 10 * 60000 : ttl))) return Object.assign(hit.ds, { fromCache: true, cacheAgeMin: Math.round(age / 60000) });
+    const [raw, place] = await Promise.all([fetchRaw(lat, lon, c.horizonDays), placeName(lat, lon)]);
+    const z = manual ? Number(opt.elev) : (typeof raw.elevation === 'number' ? Math.max(0, raw.elevation) : await elevation(lat, lon));
+    const ds = buildDataset(raw, { lat, lon, elev: z === null ? 0 : z, place, radMethod: c.radMethod, krs: c.krs });
+    ds.location.elevSource = manual ? '手動輸入' : (z === null ? '未取得 (以 0 m 計)' : 'Open-Meteo 地形高程');
+    ds.fromCache = false;
+    cache[key] = { at: Date.now(), ds };
+    const keep = Object.keys(cache).sort((a, b) => cache[b].at - cache[a].at).slice(0, 8), slim = {};
+    keep.forEach(k => { slim[k] = cache[k]; });
+    if (!LS.set('cache', slim)) LS.set('cache', { [key]: cache[key] });
+    return ds;
+  },
+  async searchPlace(q){
+    const j = await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=zh-TW&q=' + encodeURIComponent(q))).json();
+    return (j || []).map(x => ({ name: x.display_name, lat: Number(x.lat), lon: Number(x.lon) }));
+  },
+  async syncToSheet(lat, lon, opt){
+    const ds = await API.getForecast(lat, lon, opt), L = ds.location, st = nowStamp();
+    const saved = LS.get('locs', []).find(x => Math.abs(x.lat - L.lat) < 1e-4 && Math.abs(x.lon - L.lon) < 1e-4);
+    if (saved && saved.name) ds.location.place = saved.name;
+    try {
+      const res = await hookPost({ action: 'sync', trigger: '手動', ds });
+      if (res.unconfirmed) { addLog([st, '手動', L.place, L.lat, L.lon, '', '', '已送出', '瀏覽器無法讀取回應，請到試算表確認']); return { ok: true, unconfirmed: true, daily: ds.daily.length, hourly: ds.hourly.length }; }
+      addLog([st, '手動', L.place, L.lat, L.lon, res.daily, res.hourly, '成功', `10日 ${res.ten} 列、當日 ${res.today} 列`]);
+      return res;
+    } catch (e) { addLog([st, '手動', L.place, L.lat, L.lon, 0, 0, '失敗', e.message]); throw e; }
+  },
+  async pushSchedule(sched){
+    const c = cfg(); if (c.source === 'google' && !c.apiKey) throw new Error('使用 Google 資料來源時，請先在「設定」輸入 Weather API 金鑰');
+    LS.set('sched', sched);
+    const locs = LS.get('locs', []);
+    if (sched.enabled && !locs.some(l => l.on !== false)) throw new Error('請至少勾選一個要排程的地點');
+    return hookPost({ action: 'config', source: c.source, apiKey: c.apiKey, radMethod: c.radMethod, krs: c.krs, hourlyHours: c.hourlyHours,
+      locations: locs.map(l => ({ name: l.name, lat: l.lat, lon: l.lon, elev: l.elev === undefined ? '' : l.elev, on: l.on !== false })),
+      schedule: Object.assign({}, sched, { tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Taipei' }) });
+  },
+  async syncAllNow(){ const r = await hookPost({ action: 'syncAll' }); addLog([nowStamp(), '全部地點', r.unconfirmed ? '' : `${r.done} 處成功`, '', '', '', '', r.unconfirmed ? '已送出' : (r.failed ? '部分失敗' : '成功'), r.unconfirmed ? '請到試算表確認' : (r.results || []).filter(x => !x.ok).map(x => x.name + '：' + x.error).join('；')]); return r; },
+  hookStatus(){ return hookPost({ action: 'status' }); },
+  getSyncHistory(){ return { rows: LS.get('log', []).map(r => r.map(String)), url: cfg().sheetUrl || '' }; }
+};
+const call = (fn, ...args) => Promise.resolve().then(() => API[fn](...args));
+
+/* ---------- state ---------- */
+const S = { ds: null, lat: null, lon: null, elev: '', selDay: 0, hrDay: 0, settings: null, sched: null, charts: {}, mapLayer: 'clouds' };
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem('et0_' + k)); } catch(e) { return null; } },
+  set(k,v){ try { localStorage.setItem('et0_' + k, JSON.stringify(v)); } catch(e) {} }
+};
+
+/* ---------- ui helpers ---------- */
+let toastT;
+function toast(msg, err){ const t = $('toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', err ? 6000 : 3000); }
+function busy(on, msg){ $('loading').classList.toggle('on', on); if (msg) $('loadingMsg').textContent = msg; }
+
+const VIEWS = [
+  ['dash','儀表板','<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>'],
+  ['fc','預報','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>'],
+  ['stats','統計圖表','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
+  ['map','氣象雲圖','<path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11.3 1.5A3.5 3.5 0 0 1 17.5 18z"/>'],
+  ['adv','ET₀ 進階分析','<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>'],
+  ['help','ET₀ 說明','<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>'],
+  ['hist','同步歷史','<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>'],
+  ['sched','排程管理','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>'],
+  ['set','設定','<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>']
+];
+$('nav').innerHTML = VIEWS.map(([id, name, p]) => `<button type="button" data-v="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${name}</button>`).join('');
+function show(v){
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('viewTitle').textContent = VIEWS.find(x => x[0] === v)[1];
+  store.set('view', v);
+  if (v === 'hist') loadHistory();
+  if (v === 'sched') loadSchedule();
+  if (v === 'set') loadSettingsForm();
+  if (v === 'map') renderMap();
+  if (S.ds) setTimeout(() => Object.values(S.charts).forEach(c => c.resize()), 0);
+}
+$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); });
+
+/* ---------- location ---------- */
+async function load(lat, lon, force){
+  S.lat = Math.round(lat * 10000) / 10000; S.lon = Math.round(lon * 10000) / 10000;
+  store.set('loc', { lat: S.lat, lon: S.lon, elev: S.elev });
+  busy(true, '讀取 Google 天氣預報並計算 ET₀…');
+  try {
+    S.ds = await call('getForecast', S.lat, S.lon, { elev: S.elev === '' ? null : Number(S.elev), force: !!force });
+    S.selDay = 0; S.hrDay = 0;
+    render();
+  } catch (e) {
+    toast(e.message, true);
+    if (/金鑰/.test(e.message)) show('set');
+  } finally { busy(false); }
+}
+
+$('gpsBtn').onclick = () => {
+  if (!navigator.geolocation) return toast('此瀏覽器不支援定位，請改用座標輸入', true);
+  busy(true, '取得 GPS 位置…');
+  navigator.geolocation.getCurrentPosition(
+    p => { busy(false); S.elev = ''; load(p.coords.latitude, p.coords.longitude); },
+    e => { busy(false); toast('無法取得定位（' + e.message + '）。請允許定位權限，或使用座標輸入/搜尋。', true); $('xyBox').hidden = false; },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 300000 });
+};
+$('xyBtn').onclick = () => { $('xyBox').hidden = !$('xyBox').hidden; $('xyBtn').classList.toggle('on', !$('xyBox').hidden); };
+$('xyGo').onclick = () => {
+  const lat = parseFloat($('inLat').value), lon = parseFloat($('inLon').value);
+  if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return toast('請輸入正確的緯度與經度', true);
+  const e = $('inElev').value.trim(); S.elev = e === '' ? '' : Number(e);
+  load(lat, lon);
+};
+let qT;
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(qT); doSearch(); } });
+$('q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(doSearch, 700); });
+async function doSearch(){
+  const q = $('q').value.trim(); if (q.length < 2) { $('results').innerHTML = ''; return; }
+  try {
+    const r = await call('searchPlace', q);
+    $('results').innerHTML = r.length ? r.map((x, i) => `<button type="button" data-i="${i}">${esc(x.name)}</button>`).join('') : '<span class="sub" style="color:#9fb6a6">找不到地點</span>';
+    $('results').onclick = e => { const b = e.target.closest('button'); if (!b) return; const x = r[b.dataset.i]; $('results').innerHTML = ''; $('q').value = ''; S.elev = ''; load(x.lat, x.lon); };
+  } catch (e) { toast(e.message, true); }
+}
+$('refreshBtn').onclick = () => S.lat !== null && load(S.lat, S.lon, true).then(() => { if (S.ds && S.ds.fromCache) toast(`${S.ds.cacheAgeMin} 分鐘前剛更新過，10 分鐘內沿用快取以節省 API 配額`); });
+
+/* ---------- render ---------- */
+function lvl(e){ if (e === null || e === undefined) return {code:'mid',label:'—'}; return e < 2 ? {code:'low',label:'低'} : e < 4 ? {code:'mid',label:'中'} : e < 6 ? {code:'high',label:'高'} : {code:'vhigh',label:'極高'}; }
+function render(){
+  const ds = S.ds, L = ds.location, c = ds.current || {}, d0 = ds.daily[0] || {};
+  $('placeName').textContent = L.place || '目前位置';
+  $('placeXY').textContent = `${f(L.lat,4)}°, ${f(L.lon,4)}° · ${f(L.elev,0)} m`;
+  $('inLat').value = L.lat; $('inLon').value = L.lon;
+  $('stamp').textContent = `預報取得時間 ${new Date(ds.fetchedAt).toLocaleString('zh-TW', { hour12: false })}${ds.fromCache ? `（快取，${ds.cacheAgeMin} 分鐘前取得）` : ''} · 時區 ${L.timeZone || '—'} · 海拔來源：${L.elevSource || '—'} · 氣象資料：${ds.settings.provider === 'Open-Meteo' ? 'Open-Meteo.com（CC BY 4.0）' : 'Google Weather API'}`;
+  $('footHz').textContent = `${ds.daily.length} 天 · ${ds.hourly.length} 小時逐時`;
+
+  $('nowT').textContent = c.t !== undefined ? f(c.t) + '°' : '—';
+  $('nowCond').textContent = c.cond || '';
+  const ni = $('nowIcon'); if (c.icon) { ni.src = icon(c.icon); ni.hidden = false; ni.onerror = () => ni.hidden = true; } else ni.hidden = true;
+  $('nowFeels').textContent = c.feels !== undefined ? `體感 ${f(c.feels)}°C · 露點 ${f(c.dew)}°C${c.fromForecast ? ' · 依本小時預報' : ''}` : '';
+  $('nowHi').textContent = f(d0.tmax) + '°'; $('nowLo').textContent = f(d0.tmin) + '°';
+  $('nowMeta').textContent = `☁ ${f(c.cloud,0)}% · 風 ${card(c.windCard)}`;
+  $('nowLoc').textContent = `${f(L.lat,4)}°N · ${f(L.lon,4)}°E · ${f(L.elev,0)} m`;
+
+  const e0 = d0.et0, lv = lvl(e0);
+  $('etToday').innerHTML = `${f(e0,2)}<small>mm/天</small>`;
+  $('etBadge').textContent = lv.label; $('etBadge').className = 'badge b-' + lv.code;
+  $('etMark').style.left = Math.min(100, Math.max(0, (e0 || 0) / 8 * 100)) + '%';
+  $('etNote').textContent = d0.calc ? `Rs ${f(d0.calc.Rs,1)} MJ/m² · Rn ${f(d0.calc.Rn,1)} MJ/m² · VPD ${f(d0.calc.vpd,2)} kPa · u₂ ${f(d0.u2,2)} m/s（${d0.source}）` : '';
+
+  const T = [
+    ['相對濕度', f(c.rh,0), '%'], ['風速 (10 m)', f(c.wind10,1), 'm/s'], ['海平面氣壓', f(c.pressure,0), 'hPa'], ['雲量', f(c.cloud,0), '%'],
+    ['露點溫度', f(c.dew,1), '°C'], ['UV 指數', f(c.uv,0), ''], ['降雨機率', f(c.pop,0), '%'], ['能見度', f(c.visibility,0), 'km']
+  ];
+  $('tiles').innerHTML = T.map(([k, v, u]) => `<div class="card tile"><div class="k">${k}</div><div class="v mono">${v}<small>${u}</small></div></div>`).join('');
+
+  $('strip').innerHTML = ds.daily.map((d, i) => `<div class="day${i === S.selDay ? ' on' : ''}" data-i="${i}" role="button" tabindex="0">
+    <div class="d">${+d.date.slice(5,7)}/${+d.date.slice(8)}（${d.dow}）</div>
+    ${d.icon ? `<img src="${icon(d.icon)}" alt="" onerror="this.style.visibility='hidden'">` : ''}
+    <div class="t mono"><span class="hi">${f(d.tmax,0)}°</span> / <span class="lo">${f(d.tmin,0)}°</span></div>
+    <div class="p">☂ ${f(d.pop,0)}% · ${f(d.precip,1)} mm</div>
+    <div class="e mono">ET₀ ${f(d.et0,2)}</div></div>`).join('');
+
+  renderTables(); renderCharts(); renderStats(); renderAdv(); renderEtc();
+  if (document.querySelector('#v-map.on')) renderMap();
+}
+$('strip').addEventListener('click', e => { const d = e.target.closest('.day'); if (!d) return; S.selDay = +d.dataset.i; renderAdv(); show('adv'); });
+$('strip').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.click(); });
+
+function renderTables(){
+  const ds = S.ds;
+  $('tDaily').innerHTML = `<thead><tr><th>日期</th><th>天氣</th><th>最高°C</th><th>最低°C</th><th>RHmax%</th><th>RHmin%</th><th>u₂ m/s</th><th>雲量%</th><th>降水 mm</th><th>降雨%</th><th>Rs MJ/m²</th><th>ET₀ mm/d</th><th>逐時加總</th><th>等級</th><th>資料</th></tr></thead><tbody>` +
+    ds.daily.map(d => `<tr><td>${esc(d.date)}（${d.dow}）</td><td>${esc(d.cond)}</td><td>${f(d.tmax)}</td><td>${f(d.tmin)}</td><td>${f(d.rhmax,0)}</td><td>${f(d.rhmin,0)}</td><td>${f(d.u2,2)}</td><td>${f(d.cloud,0)}</td><td>${f(d.precip,1)}</td><td>${f(d.pop,0)}</td><td>${d.calc ? f(d.calc.Rs,1) : '—'}</td><td><b>${f(d.et0,2)}</b></td><td>${f(d.et0Hourly,2)}</td><td><span class="badge b-${lvl(d.et0).code}">${lvl(d.et0).label}</span></td><td>${esc(d.source)}</td></tr>`).join('') + '</tbody>';
+  const days = [...new Set(ds.hourly.map(h => h.date))];
+  $('hrTabs').innerHTML = days.map((d, i) => `<button type="button" data-i="${i}" class="${i === S.hrDay ? 'on' : ''}">${+d.slice(5,7)}/${+d.slice(8)}</button>`).join('');
+  $('hrTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.hrDay = +b.dataset.i; renderTables(); };
+  const rows = ds.hourly.filter(h => h.date === days[S.hrDay]);
+  $('hrNote').textContent = `${rows.length} 筆`;
+  $('tHourly').innerHTML = `<thead><tr><th>時間</th><th>天氣</th><th>氣溫°C</th><th>體感</th><th>露點</th><th>RH%</th><th>風速 m/s</th><th>風向</th><th>陣風</th><th>氣壓 hPa</th><th>雲量%</th><th>UV</th><th>降雨%</th><th>降水 mm</th><th>Rs MJ/m²/h</th><th>ET₀ mm/h</th></tr></thead><tbody>` +
+    rows.map(h => `<tr><td>${esc(h.label)}</td><td>${esc(h.cond)}</td><td>${f(h.t)}</td><td>${f(h.feels)}</td><td>${f(h.dew)}</td><td>${f(h.rh,0)}</td><td>${f(h.wind10,1)}</td><td>${esc(card(h.windCard))}</td><td>${f(h.gust,1)}</td><td>${f(h.pressure,0)}</td><td>${f(h.cloud,0)}</td><td>${f(h.uv,0)}</td><td>${f(h.pop,0)}</td><td>${f(h.precip,1)}</td><td>${f(h.Rs,2)}</td><td>${f(h.et0,3)}</td></tr>`).join('') + '</tbody>';
+}
+
+/* ---------- charts ---------- */
+const COL = { t:'#c2412d', rh:'#1d6fa5', et:'#d98a12', rs:'#e8c46a', rain:'#3b6fd6', pop:'#94b4ea', wind:'#1f6b45', cloud:'#9aa8a0', rad:'#e0a43a', aero:'#4f9a72', hr:'#7a5a2a' };
+function mk(id, cfg){
+  if (typeof Chart === 'undefined') return;
+  if (S.charts[id]) S.charts[id].destroy();
+  cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { labels: { boxWidth: 12, font: { family: 'Noto Sans TC' } } } } }, cfg.options || {});
+  S.charts[id] = new Chart($(id), cfg);
+}
+const ax = (title, pos, extra) => Object.assign({ position: pos || 'left', title: { display: true, text: title }, grid: { color: '#eef2ec', drawOnChartArea: pos !== 'right' } }, extra || {});
+function renderCharts(){
+  const ds = S.ds, h24 = ds.hourly.slice(0, 24);
+  mk('c24', { type: 'line', data: { labels: h24.map(h => h.label.slice(-5)), datasets: [
+    { label: '氣溫 °C', data: h24.map(h => h.t), borderColor: COL.t, backgroundColor: COL.t, tension: .35, yAxisID: 'y', pointRadius: 0 },
+    { label: '相對濕度 %', data: h24.map(h => h.rh), borderColor: COL.rh, backgroundColor: 'rgba(29,111,165,.12)', fill: true, tension: .35, yAxisID: 'y1', pointRadius: 0 }]},
+    options: { scales: { y: ax('°C'), y1: ax('%', 'right', { min: 0, max: 100 }) } } });
+  mk('cEt', { data: { labels: ds.daily.map(d => d.date.slice(5)), datasets: [
+    { type: 'bar', label: 'ET₀ mm/天', data: ds.daily.map(d => d.et0), backgroundColor: COL.et, borderRadius: 5, yAxisID: 'y', order: 1 },
+    { type: 'line', label: '太陽輻射 Rs MJ/m²', data: ds.daily.map(d => d.calc ? d.calc.Rs : null), borderColor: '#b8860b', backgroundColor: '#b8860b', yAxisID: 'y1', tension: .3, order: 0 }]},
+    options: { scales: { y: ax('mm/天', 'left', { beginAtZero: true }), y1: ax('MJ/m²', 'right', { beginAtZero: true }) } } });
+}
+
+function renderStats(){
+  const ds = S.ds, D = ds.daily.filter(d => d.et0 !== null);
+  const tot = D.reduce((s, d) => s + d.et0, 0), rain = ds.daily.reduce((s, d) => s + (d.precip || 0), 0);
+  const mx = D.reduce((a, d) => !a || d.et0 > a.et0 ? d : a, null);
+  $('statTiles').innerHTML = [
+    ['預報期 ET₀ 累計', f(tot,1), 'mm'], ['平均 ET₀', f(D.length ? tot / D.length : null,2), 'mm/天'],
+    ['最高 ET₀ 日', mx ? f(mx.et0,2) : '—', mx ? mx.date.slice(5) : ''], ['預報期降水 − ET₀', f(rain - tot,1), 'mm']
+  ].map(([k, v, u]) => `<div class="card tile"><div class="k">${k}</div><div class="v mono">${v}<small>${esc(u)}</small></div></div>`).join('');
+  const H = ds.hourly;
+  mk('cHrEt', { data: { labels: H.map(h => h.label), datasets: [
+    { type: 'bar', label: 'ET₀ mm/h', data: H.map(h => h.et0 === null ? null : Math.max(0, h.et0)), backgroundColor: COL.et, yAxisID: 'y' },
+    { type: 'line', label: '氣溫 °C', data: H.map(h => h.t), borderColor: COL.t, pointRadius: 0, borderWidth: 1.5, yAxisID: 'y1', order: 0 }]},
+    options: { scales: { x: { ticks: { maxTicksLimit: 14 } }, y: ax('mm/h', 'left', { beginAtZero: true }), y1: ax('°C', 'right') } } });
+  mk('cRain', { data: { labels: ds.daily.map(d => d.date.slice(5)), datasets: [
+    { type: 'bar', label: '降水量 mm', data: ds.daily.map(d => d.precip), backgroundColor: COL.rain, borderRadius: 5, yAxisID: 'y' },
+    { type: 'line', label: '降雨機率 %', data: ds.daily.map(d => d.pop), borderColor: COL.pop, backgroundColor: COL.pop, yAxisID: 'y1', order: 0 }]},
+    options: { scales: { y: ax('mm', 'left', { beginAtZero: true }), y1: ax('%', 'right', { min: 0, max: 100 }) } } });
+  mk('cWind', { type: 'line', data: { labels: H.map(h => h.label), datasets: [
+    { label: '風速 10 m (m/s)', data: H.map(h => h.wind10), borderColor: COL.wind, pointRadius: 0, borderWidth: 1.5, yAxisID: 'y' },
+    { label: '雲量 %', data: H.map(h => h.cloud), borderColor: COL.cloud, backgroundColor: 'rgba(154,168,160,.18)', fill: true, pointRadius: 0, borderWidth: 1, yAxisID: 'y1' }]},
+    options: { scales: { x: { ticks: { maxTicksLimit: 10 } }, y: ax('m/s', 'left', { beginAtZero: true }), y1: ax('%', 'right', { min: 0, max: 100 }) } } });
+  const m = Math.max(1, ...ds.daily.map(d => Math.max(d.et0 || 0, d.precip || 0)));
+  $('wbal').innerHTML = ds.daily.map(d => { const b = (d.precip || 0) - (d.et0 || 0);
+    return `<div class="r"><span>${d.date.slice(5)}（${d.dow}）</span><div class="bar"><i style="left:0;width:${(d.et0 || 0) / m * 50}%;background:${COL.et};opacity:.85"></i><i style="left:50%;width:${(d.precip || 0) / m * 50}%;background:${COL.rain}"></i></div><b class="mono" style="color:${b < 0 ? 'var(--red)' : 'var(--rain)'}">${b > 0 ? '+' : ''}${f(b,1)}</b></div>`; }).join('') +
+    '<p class="note">橘色＝ET₀，藍色＝降水；右側數字為當日收支（負值表示水分虧缺）。</p>';
+}
+
+function renderAdv(){
+  const ds = S.ds;
+  $('advTabs').innerHTML = ds.daily.map((d, i) => `<button type="button" data-i="${i}" class="${i === S.selDay ? 'on' : ''}">${+d.date.slice(5,7)}/${+d.date.slice(8)}</button>`).join('');
+  $('advTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.selDay = +b.dataset.i; renderAdv(); };
+  document.querySelectorAll('#strip .day').forEach((x, i) => x.classList.toggle('on', i === S.selDay));
+  const d = ds.daily[S.selDay], c = d.calc || {};
+  const K = [
+    ['ET₀（日 PM）', f(d.et0,2), 'mm/天'], ['輻射項', f(c.radTerm,2), 'mm/天'], ['空氣動力項', f(c.aeroTerm,2), 'mm/天'], ['逐時加總', f(d.et0Hourly,2), 'mm/天'],
+    ['Tmax / Tmin', f(d.tmax) + ' / ' + f(d.tmin), '°C'], ['Tmean', f(c.tmean,2), '°C'], ['RHmax / RHmin', f(d.rhmax,0) + ' / ' + f(d.rhmin,0), '%'], ['u₂', f(d.u2,2), 'm/s'],
+    ['es 飽和水氣壓', f(c.es,3), 'kPa'], ['ea 實際水氣壓', f(c.ea,3), 'kPa'], ['VPD', f(c.vpd,3), 'kPa'], ['Δ', f(c.delta,4), 'kPa/°C'],
+    ['P 大氣壓', f(c.P,2), 'kPa'], ['γ', f(c.gamma,4), 'kPa/°C'], ['Ra 地外輻射', f(c.Ra,2), 'MJ/m²/d'], ['N 可照時數', f(c.N,1), 'h'],
+    ['日照比 n/N', c.nN === null || c.nN === undefined ? '—' : f(c.nN,2), ''], ['Rs 太陽輻射', f(c.Rs,2), 'MJ/m²/d'], ['Rso 晴空輻射', f(c.Rso,2), 'MJ/m²/d'], ['Rns', f(c.Rns,2), 'MJ/m²/d'],
+    ['Rnl', f(c.Rnl,2), 'MJ/m²/d'], ['Rn 淨輻射', f(c.Rn,2), 'MJ/m²/d'], ['雲量 (日間)', f(d.cloud,0), '%'], ['海拔', f(ds.location.elev,0), 'm']
+  ];
+  $('advKv').innerHTML = K.map(([k, v, u]) => `<div><span>${k}</span><b class="mono">${v}</b> <small>${u}</small></div>`).join('');
+  $('advNote').textContent = `${d.date}（${d.dow}）· ea 算法：${c.eaMethod || '—'} · 輻射：${c.radMethod === 'measured' ? 'Open-Meteo 短波輻射' : c.radMethod === 'hargreaves' ? 'Hargreaves (kRs ' + ds.settings.krs + ')' : '雲量→日照比 Angström'} · 資料：${d.source}`;
+  mk('cTerms', { type: 'bar', data: { labels: ds.daily.map(x => x.date.slice(5)), datasets: [
+    { label: '輻射項', data: ds.daily.map(x => x.calc ? x.calc.radTerm : null), backgroundColor: COL.rad, stack: 's' },
+    { label: '空氣動力項', data: ds.daily.map(x => x.calc ? x.calc.aeroTerm : null), backgroundColor: COL.aero, stack: 's' }]},
+    options: { scales: { y: { stacked: true, beginAtZero: true, title: { display: true, text: 'mm/天' } }, x: { stacked: true } } } });
+  mk('cCmp', { type: 'bar', data: { labels: ds.daily.map(x => x.date.slice(5)), datasets: [
+    { label: '日 PM (Eq. 6)', data: ds.daily.map(x => x.et0), backgroundColor: COL.et, borderRadius: 4 },
+    { label: '逐時加總 (Eq. 53)', data: ds.daily.map(x => x.et0Hourly), backgroundColor: COL.hr, borderRadius: 4 }].concat(ds.daily.some(x => x.et0Ref !== null && x.et0Ref !== undefined) ? [{ label: 'Open-Meteo 官方 ET₀', data: ds.daily.map(x => x.et0Ref), backgroundColor: '#7aa7c7', borderRadius: 4 }] : [])},
+    options: { scales: { y: { beginAtZero: true, title: { display: true, text: 'mm/天' } } } } });
+}
+
+/* ---------- ETc ---------- */
+const KC = [['水稻',1.20],['玉米（籽實）',1.20],['番茄',1.15],['甘藷',1.15],['甘藍',1.05],['萵苣',1.00],['西瓜',1.00],['茶（無遮蔭）',1.00],['香蕉（第一年）',1.10],['柑橘（70% 樹冠，無地被）',0.65],['草坪（暖季）',0.85],['自訂',null]];
+$('kcPreset').innerHTML = KC.map(([n, v], i) => `<option value="${i}">${n}${v ? '　Kc ' + v.toFixed(2) : ''}</option>`).join('');
+$('kcPreset').onchange = () => { const v = KC[$('kcPreset').value][1]; if (v) $('kc').value = v.toFixed(2); renderEtc(); };
+['kc','area','areaUnit','peff','eff'].forEach(id => $(id).addEventListener('input', renderEtc));
+function renderEtc(){
+  if (!S.ds) return;
+  const kc = +$('kc').value || 0, area = (+$('area').value || 0) * (+$('areaUnit').value), pe = +$('peff').value || 0, eff = Math.max(0.1, +$('eff').value || 1);
+  let tE = 0, tN = 0;
+  const rows = S.ds.daily.map(d => { const etc = (d.et0 || 0) * kc, pr = (d.precip || 0) * pe, net = Math.max(0, etc - pr), gross = net / eff; tE += etc; tN += net;
+    return `<tr><td>${esc(d.date)}（${d.dow}）</td><td>${f(d.et0,2)}</td><td>${f(etc,2)}</td><td>${f(pr,1)}</td><td>${f(net,2)}</td><td>${f(gross,2)}</td><td><b>${f(gross * area / 1000,1)}</b></td></tr>`; });
+  $('tEtc').innerHTML = `<thead><tr><th>日期</th><th>ET₀ mm</th><th>ETc mm</th><th>有效降雨 mm</th><th>淨灌溉 mm</th><th>毛灌溉 mm</th><th>毛灌溉量 m³</th></tr></thead><tbody>${rows.join('')}<tr><td><b>合計</b></td><td></td><td><b>${f(tE,1)}</b></td><td></td><td><b>${f(tN,1)}</b></td><td><b>${f(tN / eff,1)}</b></td><td><b>${f(tN / eff * area / 1000,1)}</b></td></tr></tbody>`;
+}
+
+/* ---------- map ---------- */
+const LAYERS = [['clouds','雲量'],['rain','降雨'],['wind','風場'],['temp','氣溫'],['rh','濕度'],['satellite','衛星']];
+$('mapTabs').innerHTML = LAYERS.map(([k, n]) => `<button type="button" data-k="${k}">${n}</button>`).join('');
+$('mapTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.mapLayer = b.dataset.k; renderMap(); };
+function renderMap(){
+  const lat = S.lat ?? 23.7, lon = S.lon ?? 121;
+  document.querySelectorAll('#mapTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === S.mapLayer));
+  const src = `https://embed.windy.com/embed2.html?lat=${lat}&lon=${lon}&detailLat=${lat}&detailLon=${lon}&zoom=7&level=surface&overlay=${S.mapLayer}&product=ecmwf&menu=&message=true&marker=true&calendar=now&type=map&location=coordinates&metricWind=m%2Fs&metricTemp=%C2%B0C`;
+  if ($('mapFrame').src !== src) $('mapFrame').src = src;
+  $('windyLink').href = `https://www.windy.com/?${S.mapLayer},${lat},${lon},8`;
+}
+
+/* ---------- export ---------- */
+function rowsDaily(){ const L = S.ds.location; return S.ds.daily.map(d => { const c = d.calc || {}; return {
+  '地點': L.place, '緯度': L.lat, '經度': L.lon, '海拔(m)': L.elev, '日期': d.date, '星期': d.dow, '天氣': d.cond,
+  '最高溫(°C)': d.tmax, '最低溫(°C)': d.tmin, '平均溫(°C)': c.tmean, 'RHmax(%)': d.rhmax, 'RHmin(%)': d.rhmin, '風速u2(m/s)': d.u2, '雲量(%)': d.cloud,
+  '降水量(mm)': d.precip, '降雨機率(%)': d.pop, 'Ra(MJ/m²/d)': c.Ra, 'Rs(MJ/m²/d)': c.Rs, 'Rso(MJ/m²/d)': c.Rso, 'Rn(MJ/m²/d)': c.Rn,
+  'es(kPa)': c.es, 'ea(kPa)': c.ea, 'VPD(kPa)': c.vpd, '輻射項(mm/d)': c.radTerm, '空氣動力項(mm/d)': c.aeroTerm,
+  'ET₀ 日PM(mm/d)': d.et0, 'ET₀ 逐時加總(mm/d)': d.et0Hourly, 'Open-Meteo ET₀(mm/d)': d.et0Ref, '等級': lvl(d.et0).label, '資料來源': d.source }; }); }
+function rowsHourly(){ return S.ds.hourly.map(h => ({ '時間(當地)': h.label, '日期': h.date, '時': h.hour, '天氣': h.cond, '氣溫(°C)': h.t, '體感(°C)': h.feels, '露點(°C)': h.dew,
+  'RH(%)': h.rh, '風速10m(m/s)': h.wind10, '風速u2(m/s)': h.u2, '陣風(m/s)': h.gust, '風向(°)': h.windDir, '風向': card(h.windCard), '海平面氣壓(hPa)': h.pressure,
+  '雲量(%)': h.cloud, 'UV': h.uv, '降雨機率(%)': h.pop, '降水量(mm)': h.precip, 'Ra(MJ/m²/h)': h.Ra, 'Rs(MJ/m²/h)': h.Rs, 'ET₀(mm/h)': h.et0 })); }
+const fname = ext => `ET0_${(S.ds.location.place || 'site').replace(/[^\w一-鿿-]+/g, '_')}_${S.ds.daily[0] ? S.ds.daily[0].date : ''}.${ext}`;
+$('xlsxBtn').onclick = () => {
+  if (!S.ds) return toast('尚無資料', true);
+  if (typeof XLSX === 'undefined') return toast('Excel 元件未載入，請改用 CSV 或從試算表下載', true);
+  const wb = XLSX.utils.book_new(), L = S.ds.location;
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsDaily()), '逐日ET0');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsHourly()), '逐時預報');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([
+    { '項目': '地點', '值': L.place }, { '項目': '緯度/經度', '值': `${L.lat}, ${L.lon}` }, { '項目': '海拔(m)', '值': `${L.elev}（${L.elevSource || ''}）` },
+    { '項目': '預報取得時間', '值': S.ds.fetchedAt }, { '項目': '資料來源', '值': 'Google Maps Platform Weather API' },
+    { '項目': 'ET₀ 方法', '值': 'FAO-56 Penman-Monteith（日 Eq.6、逐時 Eq.53）' },
+    { '項目': '輻射估算', '值': S.ds.settings.radMethod === 'hargreaves' ? `Hargreaves kRs=${S.ds.settings.krs}` : '雲量→日照比 Angström a=0.25 b=0.50' },
+    { '項目': '風速高度', '值': '10 m → 2 m (Eq.47)' }]), '說明');
+  try { XLSX.writeFile(wb, fname('xlsx')); toast('已匯出 Excel'); }
+  catch (e) { toast('瀏覽器阻擋下載，請改用「同步歷史」中的試算表 .xlsx 下載', true); }
+};
+$('csvBtn').onclick = () => {
+  if (!S.ds) return toast('尚無資料', true);
+  const rows = rowsDaily(), keys = Object.keys(rows[0]);
+  const csv = '﻿' + [keys.join(','), ...rows.map(r => keys.map(k => { const v = r[k] ?? ''; return /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v; }).join(','))].join('\n');
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = fname('csv'); document.body.appendChild(a); a.click(); a.remove(); toast('已匯出 CSV'); }
+  catch (e) { toast('瀏覽器阻擋下載', true); }
+};
+$('syncBtn').onclick = async () => {
+  if (S.lat === null) return toast('請先選擇位置', true);
+  const b = $('syncBtn'); b.disabled = true; b.lastChild.textContent = '同步中…';
+  try {
+    const r = await call('syncToSheet', S.lat, S.lon, { elev: S.elev === '' ? null : Number(S.elev) });
+    toast(r.unconfirmed ? `已送出：逐日 ${r.daily} 筆、逐時 ${r.hourly} 筆（請到試算表確認）` : `已寫入試算表：逐日 ${r.daily} 筆、逐時 ${r.hourly} 筆`);
+    setSheetLinks(r.url);
+  } catch (e) { toast(e.message, true); }
+  finally { b.disabled = false; b.lastChild.textContent = '同步至試算表'; }
+};
+function setSheetLinks(url){
+  if (!url) return;
+  $('sheetLink').href = url; $('sheetLink').hidden = false;
+  const m = url.match(/\/d\/([^/]+)/); if (m) { $('xlsxLink').href = `https://docs.google.com/spreadsheets/d/${m[1]}/export?format=xlsx`; $('xlsxLink').hidden = false; }
+}
+
+/* ---------- history ---------- */
+async function loadHistory(){
+  $('tHist').innerHTML = '<tbody><tr><td class="empty">讀取中…</td></tr></tbody>';
+  try {
+    const r = await call('getSyncHistory', 100);
+    setSheetLinks(r.url);
+    $('tHist').innerHTML = r.rows.length ? `<thead><tr><th>同步時間</th><th>方式</th><th>地點</th><th>緯度</th><th>經度</th><th>逐日</th><th>逐時</th><th>狀態</th><th>訊息</th></tr></thead><tbody>` +
+      r.rows.map(x => `<tr>${x.map((v, i) => `<td${i === 7 && v !== '成功' ? ' style="color:var(--red)"' : ''}>${esc(v)}</td>`).join('')}</tr>`).join('') + '</tbody>'
+      : '<tbody><tr><td class="empty">尚無同步紀錄。按右上「同步至試算表」開始。</td></tr></tbody>';
+  } catch (e) { $('tHist').innerHTML = `<tbody><tr><td class="empty">${esc(e.message)}</td></tr></tbody>`; }
+}
+
+/* ---------- saved locations & schedule ---------- */
+const locs = () => LS.get('locs', []);
+function setLocs(a){ LS.set('locs', a); renderSaved(); if (document.querySelector('#v-sched.on')) renderLocs(); }
+function renderSaved(){
+  const a = locs();
+  $('savedList').innerHTML = a.length ? a.map((l, i) => `<button type="button" data-i="${i}">${esc(l.name)}${l.on !== false ? ' ⏱' : ''}</button>`).join('') : '<span class="sub" style="color:#9fb6a6;font-size:12px">尚無常用地點</span>';
+}
+$('savedList').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const l = locs()[+b.dataset.i]; S.elev = l.elev === undefined ? '' : l.elev; load(l.lat, l.lon); });
+function addCurrent(){
+  if (!S.ds) return toast('請先選擇位置', true);
+  const a = locs(), L = S.ds.location;
+  if (a.length >= 20) return toast('最多 20 處', true);
+  if (a.some(x => Math.abs(x.lat - L.lat) < 1e-4 && Math.abs(x.lon - L.lon) < 1e-4)) return toast('這個位置已在清單中');
+  a.push({ name: L.place || `${L.lat}, ${L.lon}`, lat: L.lat, lon: L.lon, elev: S.elev === '' ? '' : Number(S.elev), on: true });
+  setLocs(a); toast('已加入常用地點，可到「排程管理」改名');
+}
+$('saveLocBtn').onclick = addCurrent;
+$('addLocBtn').onclick = addCurrent;
+$('addGpsBtn').onclick = () => {
+  if (!navigator.geolocation) return toast('此瀏覽器不支援定位', true);
+  busy(true, '取得 GPS 位置…');
+  navigator.geolocation.getCurrentPosition(async p => { busy(false); S.elev = ''; await load(p.coords.latitude, p.coords.longitude); addCurrent(); },
+    e => { busy(false); toast('無法取得定位：' + e.message, true); }, { enableHighAccuracy: true, timeout: 15000 });
+};
+function renderLocs(){
+  const a = locs();
+  $('tLocs').innerHTML = `<thead><tr><th>名稱</th><th>緯度</th><th>經度</th><th>海拔 m（空白=自動）</th><th>排程</th><th></th></tr></thead><tbody>` +
+    (a.length ? a.map((l, i) => `<tr><td><input data-i="${i}" data-k="name" value="${esc(l.name)}" style="width:100%;min-width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:8px"></td>` +
+      `<td><input data-i="${i}" data-k="lat" value="${esc(l.lat)}" size="9" inputmode="decimal" style="padding:6px;border:1px solid var(--line);border-radius:8px"></td>` +
+      `<td><input data-i="${i}" data-k="lon" value="${esc(l.lon)}" size="9" inputmode="decimal" style="padding:6px;border:1px solid var(--line);border-radius:8px"></td>` +
+      `<td><input data-i="${i}" data-k="elev" value="${esc(l.elev ?? '')}" size="6" inputmode="decimal" style="padding:6px;border:1px solid var(--line);border-radius:8px"></td>` +
+      `<td style="text-align:center"><input type="checkbox" data-i="${i}" data-k="on" ${l.on !== false ? 'checked' : ''} style="width:20px;height:20px"></td>` +
+      `<td><button class="btn" type="button" data-go="${i}">開啟</button> <button class="btn" type="button" data-del="${i}">刪除</button></td></tr>`).join('')
+      : '<tr><td colspan="6" class="empty">尚未加入地點。先定位或搜尋，再按「加入目前位置」。</td></tr>') + '</tbody>';
+}
+$('tLocs').addEventListener('change', e => {
+  const t = e.target, k = t.dataset.k; if (!k) return;
+  const a = locs(), l = a[+t.dataset.i];
+  if (k === 'on') l.on = t.checked;
+  else if (k === 'name') l.name = t.value.trim() || l.name;
+  else if (k === 'elev') l.elev = t.value.trim() === '' ? '' : Number(t.value);
+  else { const v = parseFloat(t.value); if (!isFinite(v) || (k === 'lat' ? Math.abs(v) > 90 : Math.abs(v) > 180)) { toast('座標不正確', true); renderLocs(); return; } l[k] = Math.round(v * 10000) / 10000; }
+  setLocs(a);
+});
+$('tLocs').addEventListener('click', e => {
+  const d = e.target.closest('[data-del]'), g = e.target.closest('[data-go]');
+  if (d) { const a = locs(); a.splice(+d.dataset.del, 1); setLocs(a); }
+  if (g) { const l = locs()[+g.dataset.go]; S.elev = l.elev ?? ''; load(l.lat, l.lon); show('dash'); }
+});
+$('sHour').innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${String(h).padStart(2, '0')}:00</option>`).join('');
+function loadSchedule(){
+  const s = LS.get('sched', { enabled: false, freq: 'daily', hour: 6 });
+  $('sEnabled').value = String(!!s.enabled); $('sFreq').value = s.freq || 'daily'; $('sHour').value = s.hour ?? 6;
+  $('schedTz').textContent = '時區 ' + (Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+  renderLocs();
+}
+function statusText(r){
+  if (r.unconfirmed) return '已送出。瀏覽器無法讀取試算表回應，請在試算表選單「ET₀ 系統 → 查看排程狀態」確認。';
+  return `試算表狀態：排程 ${r.scheduleText || '—'} · 地點 ${(r.locations || []).filter(l => l.on).length} 處 · 金鑰 ${r.hasKey ? '已設定' : '未設定'} · 觸發器 ${r.triggers} 個`;
+}
+async function schedAction(btn, fn, okMsg){
+  const b = $(btn); b.disabled = true; $('schedStatus').textContent = '處理中…';
+  try { const r = await fn(); $('schedStatus').textContent = (okMsg ? okMsg(r) + ' ' : '') + (r.scheduleText !== undefined || r.unconfirmed ? statusText(r) : ''); if (r.url) setSheetLinks(r.url); }
+  catch (e) { $('schedStatus').textContent = e.message; toast(e.message, true); }
+  finally { b.disabled = false; }
+}
+$('pushSchedBtn').onclick = () => schedAction('pushSchedBtn', () => call('pushSchedule', { enabled: $('sEnabled').value === 'true', freq: $('sFreq').value, hour: +$('sHour').value }), () => '排程設定已上傳。');
+$('syncAllBtn').onclick = () => schedAction('syncAllBtn', () => call('syncAllNow'), r => r.unconfirmed ? '' : `同步完成：${r.done} 處成功${r.failed ? '、' + r.failed + ' 處失敗（' + r.results.filter(x => !x.ok).map(x => x.name + '：' + x.error).join('；') + '）' : ''}。`);
+$('statusBtn').onclick = () => schedAction('statusBtn', () => call('hookStatus'));
+renderSaved();
+
+/* ---------- settings ---------- */
+async function loadSettingsForm(){
+  try {
+    const s = S.settings = await call('getSettings');
+    $('keyState').textContent = s.hasKey ? `（已設定 ${s.keyMasked}）` : '（尚未設定）';
+    $('radMethod').value = s.radMethod; $('krs').value = s.krs; $('horizon').value = s.horizonDays; $('saveHourly').value = String(s.saveHourly); $('source').value = s.source || 'openmeteo'; $('hourlyHours').value = String(s.hourlyHours || 48); $('cacheMin').value = String(s.cacheMin || 60); $('hookUrl').value = s.hookUrl || ''; $('hookToken').value = s.hookToken || ''; $('sheetUrl').value = s.sheetUrl || '';
+    $('ownerNote').textContent = s.isOwner ? '' : '僅部署者可修改';
+    if (s.sheetUrl) setSheetLinks(s.sheetUrl);
+  } catch (e) { toast(e.message, true); }
+}
+$('saveSetBtn').onclick = async () => {
+  try {
+    await call('saveSettings', { source: $('source').value, apiKey: $('apiKey').value, radMethod: $('radMethod').value, krs: +$('krs').value, horizonDays: +$('horizon').value, saveHourly: $('saveHourly').value === 'true', hookUrl: $('hookUrl').value, hookToken: $('hookToken').value, sheetUrl: $('sheetUrl').value, hourlyHours: +$('hourlyHours').value, cacheMin: +$('cacheMin').value });
+    $('apiKey').value = ''; $('setStatus').textContent = '設定已儲存。'; toast('設定已儲存'); loadSettingsForm();
+    if (S.lat !== null) load(S.lat, S.lon, true);
+  } catch (e) { $('setStatus').textContent = e.message; toast(e.message, true); }
+};
+$('testKeyBtn').onclick = async () => {
+  $('setStatus').textContent = '測試中…';
+  try { const r = await call('testApiKey'); $('setStatus').textContent = `金鑰可用：台灣中心點目前 ${r.temperature}°C，${r.condition}`; }
+  catch (e) { $('setStatus').textContent = '金鑰測試失敗：' + e.message; }
+};
+
+$('dlHook').onclick = () => { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([$('hookCode').value], { type: 'text/plain' })); a.download = 'ET0-sheet-script.gs'; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { toast('瀏覽器阻擋下載，請改用複製', true); } };
+$('copyHook').onclick = async () => { try { await navigator.clipboard.writeText($('hookCode').value); toast('已複製程式碼'); } catch (e) { $('hookCode').select(); toast('請按 Ctrl+C 複製'); } };
+
+/* ---------- start ---------- */
+(async function init(){
+  show(VIEWS.some(v => v[0] === store.get('view')) ? store.get('view') : 'dash');
+  try { S.settings = await call('getSettings'); } catch (e) { S.settings = { hasKey: false, defaults: { lat: 23.6978, lon: 120.9605 } }; }
+  if (S.settings.sheetUrl) setSheetLinks(S.settings.sheetUrl);
+  if (!S.settings.hasKey && S.settings.source === 'google') { show('set'); toast('請先輸入 Google Weather API 金鑰，或把資料來源改為 Open-Meteo（免金鑰）', true); return; }
+  const last = store.get('loc');
+  if (last && isFinite(last.lat)) { S.elev = last.elev ?? ''; load(last.lat, last.lon); }
+  else if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(p => load(p.coords.latitude, p.coords.longitude),
+      () => load(S.settings.defaults.lat, S.settings.defaults.lon), { timeout: 8000, maximumAge: 600000 });
+  } else load(S.settings.defaults.lat, S.settings.defaults.lon);
+})();
+}
+</script>
+</body>
+</html>
